@@ -15,6 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <style>
   :root {
     --primary: #0f766e;
@@ -781,7 +782,7 @@
       </div>
 
       <div class="card" style="padding:12px;">
-        <div class="row"><input type="search" id="sellSearch" placeholder="Search item to bill (e.g. Rice, Oil, Milk)..."><button type="button" class="mic-btn shrink" data-mic-target="sellSearch" aria-label="Speak item name" title="Speak to search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
+        <div class="row"><input type="search" id="sellSearch" placeholder="Search item to bill (e.g. Rice, Oil, Milk)..."><button type="button" class="mic-btn shrink" id="sellBarcodeBtn" aria-label="Scan barcode to bill" title="Scan barcode" style="background:var(--primary);color:#fff;border-color:var(--primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M7 5v14"/><path d="M11 5v14"/><path d="M14 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg></button><button type="button" class="mic-btn shrink" data-mic-target="sellSearch" aria-label="Speak item name" title="Speak to search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
         <div id="sellGrid" class="sell-grid"></div>
       </div>
     </section>
@@ -1098,6 +1099,35 @@
     </div>
     <form id="productForm">
       <input type="hidden" id="prodId">
+      <div class="scan-box" style="padding:10px;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:700;color:var(--primary-dark);margin-bottom:6px;">Capture Product Packet to Auto-Fill Name</div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <button type="button" class="btn btn-primary btn-sm" id="openProdLiveCamBtn">Open Live Camera</button>
+          <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;">
+            Choose Photo
+            <input type="file" id="prodGalleryInput" accept="image/*" style="display:none;">
+          </label>
+        </div>
+        <label class="btn btn-secondary btn-sm btn-block" style="margin:0;cursor:pointer;">
+          Or Use Phone Camera App
+          <input type="file" id="prodCamInput" accept="image/*" capture="environment" style="display:none;">
+        </label>
+        <div id="prodLiveCamBox" style="display:none;margin-top:8px;">
+          <div class="cam-wrap">
+            <video id="prodLiveCamVideo" class="cam-video" style="max-height:220px;" autoplay playsinline muted></video>
+            <div class="cam-guide"></div>
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <button type="button" class="btn btn-accent btn-sm" id="captureProdCamBtn">Capture &amp; Read</button>
+            <button type="button" class="btn btn-secondary btn-sm shrink" id="flipProdCamBtn">Flip</button>
+            <button type="button" class="btn btn-danger btn-sm shrink" id="closeProdLiveCamBtn">Stop</button>
+          </div>
+        </div>
+        <div id="prodCamErrorMsg" class="text-muted" style="display:none;margin-top:6px;background:#fef3c7;color:#92400e;padding:6px 8px;border-radius:8px;font-size:11px;"></div>
+        <img id="prodScanPreview" class="scan-preview" style="max-height:130px;" alt="Product preview">
+        <div id="prodScanStatus" class="text-muted" style="margin-top:6px;display:none;font-size:12px;"></div>
+        <div id="prodScanChoices" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;"></div>
+      </div>
       <div class="field">
         <label class="field-label" for="prodName">Item Name</label>
         <div class="row"><input type="text" id="prodName" placeholder="e.g. Ponni Rice" required><button type="button" class="mic-btn shrink" data-mic-target="prodName" aria-label="Speak product name" title="Speak product name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
@@ -1129,6 +1159,13 @@
         </div>
       </div>
       <div class="field">
+        <label class="field-label" for="prodBarcode">Barcode (Optional)</label>
+        <div class="row">
+          <input type="text" id="prodBarcode" placeholder="e.g. 8901030865432">
+          <button type="button" class="btn btn-outline btn-sm shrink" id="scanProdBarcodeBtn">Scan</button>
+        </div>
+      </div>
+      <div class="field">
         <label class="field-label" for="prodStock">Current Stock Qty</label>
         <input type="number" id="prodStock" step="any" min="0" required>
       </div>
@@ -1152,6 +1189,22 @@
       <button class="btn btn-danger" id="wipeAllBtn" type="button">Wipe Everything (Start Empty)</button>
       <button class="btn btn-secondary" id="loadSampleBtn" type="button">Reload Sample Grocery Data</button>
       <button class="btn btn-secondary" id="closeResetModal" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Barcode Scanner Modal -->
+<div class="modal-backdrop" id="barcodeModal">
+  <div class="modal">
+    <div class="card-title">
+      <span id="barcodeModalTitle">Scan Barcode</span>
+      <button class="btn btn-secondary btn-sm" id="closeBarcodeModal" type="button">Close</button>
+    </div>
+    <div id="barcodeReader" style="width:100%;border-radius:12px;overflow:hidden;background:#0f172a;min-height:220px;"></div>
+    <div id="barcodeStatus" class="text-muted" style="margin-top:8px;font-size:12px;">Point your rear camera at any product barcode (EAN-13, UPC, Code-128, QR).</div>
+    <div class="row" style="margin-top:10px;">
+      <input type="text" id="manualBarcodeInput" placeholder="Or type barcode number...">
+      <button type="button" class="btn btn-primary btn-sm shrink" id="manualBarcodeGoBtn">Go</button>
     </div>
   </div>
 </div>
@@ -1293,6 +1346,8 @@
   // Navigation
   function switchTab(tab) {
     if (typeof stopLiveCamera === "function") stopLiveCamera();
+    if (typeof stopProdLiveCamera === "function") stopProdLiveCamera();
+    if (typeof stopBarcodeScanner === "function") stopBarcodeScanner();
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     const view = document.getElementById('view-' + tab);
@@ -1407,7 +1462,7 @@
   // Render Sell / Billing
   function renderSell() {
     const q = (document.getElementById('sellSearch').value || '').trim().toLowerCase();
-    const list = state.products.filter(p => p.name.toLowerCase().includes(q));
+    const list = state.products.filter(p => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q)));
     const grid = document.getElementById('sellGrid');
     if (!list.length) {
       grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">No matching items. Add items in the Stock tab.</div>';
@@ -1542,7 +1597,7 @@
     const totalStockVal = state.products.reduce((a, p) => a + (Number(p.stock) * Number(p.cost)), 0);
     document.getElementById('stockValueLabel').textContent = 'Stock Cost: ' + fmt(totalStockVal);
 
-    let list = state.products.filter(p => p.name.toLowerCase().includes(q));
+    let list = state.products.filter(p => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q)));
     if (stockFilter === 'veg') list = list.filter(p => p.category === 'veg');
     if (stockFilter === 'low') list = list.filter(p => Number(p.stock) > 0 && Number(p.stock) <= Number(p.min));
     if (stockFilter === 'out') list = list.filter(p => Number(p.stock) <= 0);
@@ -1595,17 +1650,25 @@
       document.getElementById('prodCost').value = p.cost;
       document.getElementById('prodPrice').value = p.price;
       document.getElementById('prodStock').value = p.stock;
+      document.getElementById('prodBarcode').value = p.barcode || '';
       delBtn.style.display = 'inline-flex';
     } else {
       document.getElementById('productModalTitle').textContent = 'Add Product';
       document.getElementById('productForm').reset();
       document.getElementById('prodId').value = '';
       document.getElementById('prodMin').value = 5;
+      document.getElementById('prodBarcode').value = '';
       delBtn.style.display = 'none';
     }
+    const pv = document.getElementById('prodScanPreview');
+    if (pv) { pv.style.display = 'none'; pv.src = ''; }
+    const ps = document.getElementById('prodScanStatus');
+    if (ps) { ps.style.display = 'none'; ps.textContent = ''; }
+    const pc = document.getElementById('prodScanChoices');
+    if (pc) pc.innerHTML = '';
     modal.classList.add('open');
   }
-  function closeProductModal() { document.getElementById('productModal').classList.remove('open'); }
+  function closeProductModal() { if (typeof stopProdLiveCamera === 'function') stopProdLiveCamera(); document.getElementById('productModal').classList.remove('open'); }
   document.getElementById('openAddProductBtn').addEventListener('click', () => openProductModal(null));
   document.getElementById('closeProductModal').addEventListener('click', closeProductModal);
 
@@ -1618,7 +1681,8 @@
       min: Number(document.getElementById('prodMin').value || 0),
       cost: Number(document.getElementById('prodCost').value || 0),
       price: Number(document.getElementById('prodPrice').value || 0),
-      stock: Number(document.getElementById('prodStock').value || 0)
+      stock: Number(document.getElementById('prodStock').value || 0),
+      barcode: (document.getElementById('prodBarcode').value || '').trim()
     };
     if (!data.name) return;
     if (id) {
@@ -2303,9 +2367,79 @@
       img.src = scanImageData;
       img.style.display = 'block';
       document.getElementById('scanActions').style.display = 'flex';
-    };
+    }
+  }
+
+  function handleProductPhoto(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => processProductImageData(reader.result);
     reader.readAsDataURL(file);
   }
+
+  // Live in-app camera for Product Capture
+  let prodCamStream = null;
+  let prodCamFacing = 'environment';
+
+  function stopProdLiveCamera() {
+    if (prodCamStream) {
+      prodCamStream.getTracks().forEach(t => t.stop());
+      prodCamStream = null;
+    }
+    const v = document.getElementById('prodLiveCamVideo');
+    if (v) v.srcObject = null;
+    const b = document.getElementById('prodLiveCamBox');
+    if (b) b.style.display = 'none';
+  }
+
+  async function startProdLiveCamera() {
+    const errEl = document.getElementById('prodCamErrorMsg');
+    errEl.style.display = 'none';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      errEl.textContent = 'Live camera needs your GitHub Pages https:// link in Chrome. You can still tap "Or Use Phone Camera App" or "Choose Photo".';
+      errEl.style.display = 'block';
+      return;
+    }
+    stopProdLiveCamera();
+    try {
+      prodCamStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: prodCamFacing } },
+        audio: false
+      });
+      const video = document.getElementById('prodLiveCamVideo');
+      video.srcObject = prodCamStream;
+      document.getElementById('prodLiveCamBox').style.display = 'block';
+      await video.play();
+    } catch (err) {
+      stopProdLiveCamera();
+      const name = err && err.name ? err.name : '';
+      errEl.textContent = (name === 'NotAllowedError' || name === 'PermissionDeniedError')
+        ? 'Camera permission blocked. In Chrome, tap the lock icon beside the address bar → Permissions → Camera → Allow.'
+        : 'Could not start camera. Try "Or Use Phone Camera App" or "Choose Photo".';
+      errEl.style.display = 'block';
+    }
+  }
+
+  document.getElementById('openProdLiveCamBtn').addEventListener('click', startProdLiveCamera);
+  document.getElementById('closeProdLiveCamBtn').addEventListener('click', stopProdLiveCamera);
+  document.getElementById('flipProdCamBtn').addEventListener('click', () => {
+    prodCamFacing = prodCamFacing === 'environment' ? 'user' : 'environment';
+    startProdLiveCamera();
+  });
+  document.getElementById('captureProdCamBtn').addEventListener('click', () => {
+    const video = document.getElementById('prodLiveCamVideo');
+    if (!video || !video.videoWidth) {
+      showToast('Camera still starting...');
+      return;
+    }
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL('image/jpeg', 0.92);
+    stopProdLiveCamera();
+    processProductImageData(dataUrl);
+  });
 
   document.getElementById('scanCameraInput').addEventListener('change', e => {
     handleBillImagePick(e.target.files && e.target.files[0]);
@@ -3089,6 +3223,272 @@
       reader.readAsText(file);
     }
     e.target.value = '';
+  });
+
+  // -------- CAPTURE PRODUCT PHOTO -> AUTO-FILL NAME, UNIT & MRP --------
+  function extractProductDetailsFromText(rawText) {
+    const noise = /(mrp|net\s*wt|net\s*weight|gross\s*wt|batch|mfg|pkd|exp|best\s*before|use\s*by|fssai|lic|customer\s*care|toll\s*free|ingredients|nutrition|manufactured|packed\s*by|marketed\s*by|email|www\.|http|@|gst|incl|all\s*taxes|rs\.?|inr)/i;
+    const lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map(l => l.replace(/[|_*~`]+/g, ' ').replace(/\s+/g, ' ').trim())
+      .filter(l => l.length >= 3);
+
+    const candidates = lines.filter(l => {
+      const letters = l.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
+      return letters >= 3 && !noise.test(l) && !/\b\d{6,}\b/.test(l);
+    });
+
+    const bestName = candidates.length ? candidates.sort((a, b) => {
+      // prefer clean medium-length product titles (4..32 chars)
+      const sa = (a.length >= 4 && a.length <= 32 ? 20 : 0) + a.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
+      const sb = (b.length >= 4 && b.length <= 32 ? 20 : 0) + b.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
+      return sb - sa;
+    })[0] : '';
+
+    // Detect MRP / price
+    let mrp = 0;
+    const mrpMatch = rawText.match(/(?:mrp|m\.r\.p|₹|rs\.?)\s*[:.\-]?\s*(\d+(?:\.\d{1,2})?)/i);
+    if (mrpMatch) mrp = parseFloat(mrpMatch[1]) || 0;
+
+    // Detect unit
+    let unit = '';
+    if (/\b\d+(?:\.\d+)?\s*(?:kg|kgs)\b/i.test(rawText)) unit = 'kg';
+    else if (/\b\d+(?:\.\d+)?\s*(?:l|ltr|litre|ml)\b/i.test(rawText)) unit = 'L';
+    else if (/\b(?:pkt|pack|pouch|sachet)\b/i.test(rawText)) unit = 'pkt';
+
+    return { bestName, candidates: candidates.slice(0, 6), mrp, unit };
+  }
+
+  async function processProductImageData(imgData) {
+    if (!imgData) return;
+    {
+      const pv = document.getElementById('prodScanPreview');
+      const status = document.getElementById('prodScanStatus');
+      const choices = document.getElementById('prodScanChoices');
+      pv.src = imgData;
+      pv.style.display = 'block';
+      status.style.display = 'block';
+      choices.innerHTML = '';
+
+      if (typeof window.Tesseract === 'undefined') {
+        status.textContent = 'Reader needs internet once to load. Please type or use the mic button below.';
+        showToast('Connect to internet to read packet label');
+        return;
+      }
+
+      status.textContent = state.lang === 'ta' ? 'பொருள் பெயரைப் படிக்கிறது...' : 'Reading product label...';
+      try {
+        const ocrLang = state.lang === 'ta' ? 'eng+tam' : 'eng+tam';
+        const res = await window.Tesseract.recognize(imgData, ocrLang, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              status.textContent = (state.lang === 'ta' ? 'படிக்கிறது ' : 'Reading ') + Math.round((m.progress || 0) * 100) + '%';
+            }
+          }
+        });
+        const text = (res && res.data && res.data.text) ? res.data.text : '';
+        const info = extractProductDetailsFromText(text);
+
+        if (info.bestName) {
+          document.getElementById('prodName').value = info.bestName;
+        }
+        if (info.mrp > 0) {
+          document.getElementById('prodPrice').value = info.mrp;
+        }
+        if (info.unit) {
+          document.getElementById('prodUnit').value = info.unit;
+        }
+
+        if (info.candidates.length) {
+          status.textContent = (state.lang === 'ta'
+            ? 'பெயர் நிரப்பப்பட்டது! வேறு பெயரைத் தேர்ந்தெடுக்க தட்டவும்:'
+            : 'Auto-filled! Tap any detected line below to switch name:');
+          choices.innerHTML = info.candidates.map(line =>
+            '<button type="button" class="pill" style="font-size:11px;padding:4px 9px;min-height:28px;">' + esc(line) + '</button>'
+          ).join('');
+          choices.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+              document.getElementById('prodName').value = btn.textContent;
+              showToast('Name set: ' + btn.textContent);
+            });
+          });
+        } else {
+          status.textContent = 'Could not read clear text. Try a brighter close-up photo or use the mic button.';
+        }
+      } catch (err) {
+        status.textContent = 'Scan failed — try a brighter close-up photo of the front label.';
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('prodCamInput').addEventListener('change', e => {
+    handleProductPhoto(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+  document.getElementById('prodGalleryInput').addEventListener('change', e => {
+    handleProductPhoto(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+
+  // -------- BARCODE SCANNER (html5-qrcode + manual fallback) --------
+  let qrScanner = null;
+  let barcodeTargetMode = 'sell'; // 'sell' or 'product'
+  let barcodeBusy = false;
+
+  function playScanBeep() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(70);
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 1040;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, 90);
+    } catch (e) {}
+  }
+
+  function stopBarcodeScanner() {
+    barcodeBusy = false;
+    if (qrScanner) {
+      const s = qrScanner;
+      qrScanner = null;
+      try {
+        s.stop().then(() => { try { s.clear(); } catch (e) {} }).catch(() => { try { s.clear(); } catch (e) {} });
+      } catch (e) {}
+    }
+    const r = document.getElementById('barcodeReader');
+    if (r) r.innerHTML = '';
+  }
+
+  function closeBarcodeModal() {
+    stopBarcodeScanner();
+    document.getElementById('barcodeModal').classList.remove('open');
+  }
+
+  function handleDetectedBarcode(code) {
+    const clean = String(code || '').trim();
+    if (!clean || barcodeBusy) return;
+    barcodeBusy = true;
+    playScanBeep();
+    closeBarcodeModal();
+
+    if (barcodeTargetMode === 'product') {
+      document.getElementById('prodBarcode').value = clean;
+      showToast('Barcode scanned: ' + clean);
+      lookupBarcodeOnline(clean);
+      return;
+    }
+
+    // Sell mode: find matching product by barcode
+    const match = state.products.find(p => p.barcode && p.barcode.trim() === clean);
+    if (match) {
+      addToCart(match.id);
+      showToast('+1 ' + match.name + ' added to bill!');
+    } else {
+      openProductModal(null);
+      document.getElementById('prodBarcode').value = clean;
+      lookupBarcodeOnline(clean);
+    }
+  }
+
+  async function lookupBarcodeOnline(code) {
+    const status = document.getElementById('prodScanStatus');
+    const nameInp = document.getElementById('prodName');
+    const unitSel = document.getElementById('prodUnit');
+    if (status) {
+      status.style.display = 'block';
+      status.textContent = state.lang === 'ta'
+        ? 'பார்கோடு பெயர் ஆன்லைனில் தேடுகிறது...'
+        : 'Looking up product name from barcode...';
+    }
+    try {
+      const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_en,product_name_ta,brands,quantity';
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      if (data && data.status === 1 && data.product) {
+        const pr = data.product;
+        let pname = (state.lang === 'ta' && pr.product_name_ta)
+          ? pr.product_name_ta
+          : (pr.product_name_en || pr.product_name || '');
+        const brand = pr.brands ? String(pr.brands).split(',')[0].trim() : '';
+        if (brand && pname && !pname.toLowerCase().includes(brand.toLowerCase())) {
+          pname = brand + ' ' + pname;
+        }
+        const qtyStr = String(pr.quantity || '').trim();
+        if (qtyStr && pname && !pname.toLowerCase().includes(qtyStr.toLowerCase())) {
+          pname = pname + ' ' + qtyStr;
+        }
+        if (pname) {
+          nameInp.value = pname;
+          if (/\b(kg|g|gm)\b/i.test(qtyStr)) unitSel.value = /kg/i.test(qtyStr) ? 'kg' : 'pkt';
+          else if (/\b(l|ltr|litre|ml)\b/i.test(qtyStr)) unitSel.value = /ml/i.test(qtyStr) ? 'pkt' : 'L';
+          if (status) {
+            status.textContent = (state.lang === 'ta' ? 'கண்டுபிடிக்கப்பட்டது: ' : 'Auto-filled from barcode: ') + pname;
+          }
+          showToast('Found: ' + pname);
+          return;
+        }
+      }
+      if (status) {
+        status.textContent = state.lang === 'ta'
+          ? 'பார்கோடு ஆன்லைன் பட்டியலில் இல்லை. "Capture Product" அல்லது மைக் பயன்படுத்தவும்.'
+          : 'Not found in free online database. Tap "Capture Product" or use the mic to add the name.';
+      }
+    } catch (err) {
+      if (status) {
+        status.textContent = state.lang === 'ta'
+          ? 'ஆன்லைன் தேடல் முடியவில்லை (இன்டர்நெட் சரிபார்க்கவும்).'
+          : 'Could not look up online (offline). Enter name or tap "Capture Product".';
+      }
+    }
+  }
+
+  async function openBarcodeScanner(mode) {
+    barcodeTargetMode = mode || 'sell';
+    barcodeBusy = false;
+    document.getElementById('barcodeModalTitle').textContent = mode === 'product'
+      ? (state.lang === 'ta' ? 'பார்கோடு ஸ்கேன் (பொருள்)' : 'Scan Product Barcode')
+      : (state.lang === 'ta' ? 'பார்கோடு ஸ்கேன் (பில்)' : 'Scan Barcode to Bill');
+    document.getElementById('manualBarcodeInput').value = '';
+    const status = document.getElementById('barcodeStatus');
+    document.getElementById('barcodeModal').classList.add('open');
+
+    if (typeof window.Html5Qrcode === 'undefined') {
+      status.textContent = 'Barcode camera needs internet once to load. You can also type the barcode number below.';
+      return;
+    }
+
+    stopBarcodeScanner();
+    status.textContent = 'Starting rear camera...';
+    try {
+      qrScanner = new window.Html5Qrcode('barcodeReader');
+      await qrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 140 } },
+        decodedText => handleDetectedBarcode(decodedText),
+        () => {}
+      );
+      status.textContent = 'Align the barcode inside the box.';
+    } catch (err) {
+      status.textContent = 'Could not start camera. Allow Camera permission in Chrome settings, or type the barcode number below.';
+    }
+  }
+
+  document.getElementById('sellBarcodeBtn').addEventListener('click', () => openBarcodeScanner('sell'));
+  document.getElementById('scanProdBarcodeBtn').addEventListener('click', () => openBarcodeScanner('product'));
+  document.getElementById('closeBarcodeModal').addEventListener('click', closeBarcodeModal);
+  document.getElementById('manualBarcodeGoBtn').addEventListener('click', () => {
+    const val = document.getElementById('manualBarcodeInput').value.trim();
+    if (!val) { showToast('Enter a barcode number'); return; }
+    handleDetectedBarcode(val);
   });
 
   ensureVegData();
