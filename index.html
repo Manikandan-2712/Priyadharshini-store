@@ -1041,9 +1041,10 @@
           <label class="field-label" for="syncRoomInput">Store Code / PIN (same on all staff phones)</label>
           <input type="text" id="syncRoomInput" placeholder="e.g. priya9092">
         </div>
-        <div class="grid-2">
-          <button type="button" class="btn btn-primary btn-sm" id="connectSyncBtn">Enable Live Sync</button>
+        <div class="grid-3">
+          <button type="button" class="btn btn-primary btn-sm" id="connectSyncBtn">Connect</button>
           <button type="button" class="btn btn-secondary btn-sm" id="pullSyncNowBtn">Sync Now</button>
+          <button type="button" class="btn btn-danger btn-sm" id="disconnectSyncBtn">Clear</button>
         </div>
         <div class="text-muted" id="syncInfoLine" style="margin-top:6px;font-size:11px;"></div>
       </div>
@@ -1493,6 +1494,16 @@
     }
   }
 
+  async function fetchWithTimeout(url, options, ms) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms || 12000);
+    try {
+      return await fetch(url, { ...(options || {}), signal: controller.signal, redirect: 'follow' });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   function pushStateToCloud() {
     const cfg = getSyncConfig();
     const ep = getSyncEndpoint(cfg);
@@ -1505,12 +1516,12 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     const sheetsMode = isSheetsUrl(cfg.url);
     const req = sheetsMode
-      ? fetch(cfg.url.trim(), {
+      ? fetchWithTimeout(cfg.url.trim(), {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ key: String(cfg.room).trim(), state })
         })
-      : fetch(ep, {
+      : fetchWithTimeout(ep, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(state)
@@ -1584,7 +1595,7 @@
     syncInFlight = true;
     const sheetsMode = isSheetsUrl(cfg.url);
     try {
-      const r = await fetch(ep);
+      const r = await fetchWithTimeout(ep, {}, 12000);
       if (!r.ok) {
         if (r.status === 401 || r.status === 403) {
           setSyncBadge('Permission Blocked', 'badge-out', 'HTTP ' + r.status + ': check Firebase rules or Apps Script access ("Anyone").');
@@ -4586,14 +4597,36 @@
       const url = (urlInp.value || '').trim().replace(/\/+$/, '');
       const room = (roomInp.value || '').trim();
       if (!url.startsWith('https://') || !room) {
-        showToast('Enter a valid https:// Firebase URL and Store Code');
+        setSyncBadge('Check URL / Code', 'badge-out', 'Paste the full https:// URL and Store Code first.');
+        showToast('Enter a valid https:// URL and Store Code');
         return;
       }
+      syncInFlight = false;
+      syncFailCount = 0;
       saveSyncConfig({ url, room });
-      setSyncBadge('Connecting...', 'badge-low');
+      setSyncBadge('Connecting...', 'badge-low', 'Checking connection (max 12s)...');
       await pullStateFromCloud(true);
-      startRealtimeListener();
-      showToast('Live sync connected! Share this link + code with staff.');
+      const badgeText = document.getElementById('syncStatusBadge').textContent;
+      if (badgeText === 'Connecting...') {
+        setSyncBadge('Ready', 'badge-ok', 'Sync configured.');
+      }
+      if (/Sync ON/i.test(document.getElementById('syncStatusBadge').textContent)) {
+        startRealtimeListener();
+        showToast('Live sync connected!');
+      }
+    });
+
+    document.getElementById('disconnectSyncBtn').addEventListener('click', () => {
+      if (syncEventSource) { try { syncEventSource.close(); } catch (e) {} syncEventSource = null; }
+      if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+      clearTimeout(syncPushTimer);
+      syncInFlight = false;
+      syncFailCount = 0;
+      saveSyncConfig({ url: '', room: '' });
+      urlInp.value = '';
+      roomInp.value = '';
+      setSyncBadge('Local Only', 'badge-low', 'Sync cleared. All store data stays safely on this phone.');
+      showToast('Sync cleared (Local Only mode)');
     });
 
     document.getElementById('pullSyncNowBtn').addEventListener('click', async () => {
