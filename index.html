@@ -10,7 +10,11 @@
 <meta name="apple-mobile-web-app-title" content="My Grocery">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f766e'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 78l14-36h92l14 36'/%3E%3Cpath d='M44 78v66a14 14 0 0 0 14 14h76a14 14 0 0 0 14-14V78'/%3E%3Cpath d='M78 158v-42a10 10 0 0 1 10-10h16a10 10 0 0 1 10 10v42'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="appleTouchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f766e'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 78l14-36h92l14 36'/%3E%3Cpath d='M44 78v66a14 14 0 0 0 14 14h76a14 14 0 0 0 14-14V78'/%3E%3Cpath d='M78 158v-42a10 10 0 0 1 10-10h16a10 10 0 0 1 10 10v42'/%3E%3C/g%3E%3C/svg%3E">
-<title>My Grocery Manager — Free Offline Store App</title>
+<title>My Grocery Manager — Free Store App</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
 <style>
   :root {
     --primary: #0f766e;
@@ -468,6 +472,159 @@
     font-size: 14px;
     border-bottom: 1px dashed var(--border);
   }
+  .scan-box {
+    background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+    border: 1.5px dashed #14b8a6;
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .veg-banner {
+    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+    border: 1.5px solid #6ee7b7;
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    margin-bottom: 12px;
+  }
+  .veg-row {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .veg-row:last-child { border-bottom: none; }
+  .veg-row input {
+    padding: 6px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .veg-nudge {
+    display: flex;
+    gap: 2px;
+    margin-top: 3px;
+    justify-content: center;
+  }
+  .veg-nudge button {
+    min-height: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 11px;
+    border-radius: 5px;
+    background: #e2e8f0;
+    color: var(--text);
+  }
+  .mic-btn {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 10px;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1px solid #99f6e4;
+    flex: 0 0 42px;
+  }
+  .mic-btn.listening {
+    background: var(--danger);
+    color: #fff;
+    border-color: var(--danger);
+    animation: micPulse 1s infinite;
+  }
+  @keyframes micPulse {
+    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+    70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+  }
+  .cam-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    margin-top: 8px;
+  }
+  .cam-video {
+    width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+    display: block;
+  }
+  .cam-guide {
+    position: absolute;
+    inset: 14px;
+    border: 2px dashed rgba(255,255,255,0.75);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+  .scan-preview {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    margin-top: 10px;
+    display: none;
+  }
+  .progress-wrap {
+    margin-top: 10px;
+    display: none;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--primary);
+    transition: width 0.2s ease;
+  }
+  .scan-row {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .scan-row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .scan-row-head input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
+  }
+  .scan-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .scan-grid label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 2px;
+  }
+  .scan-grid input, .scan-grid select {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
   .pnl-row.total {
     border-bottom: none;
     border-top: 2px solid var(--border);
@@ -490,7 +647,9 @@
         <span id="todayLabel">Today</span>
       </div>
     </div>
-    <div class="offline-pill">100% Free &bull; Offline</div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" id="langToggleBtn" style="min-height:30px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fff;color:var(--primary-dark);border:none;">தமிழ்</button>
+    </div>
   </header>
 
   <main>
@@ -527,6 +686,30 @@
       <div class="row" style="margin-bottom:12px;">
         <button class="btn btn-primary" data-goto="sell">+ New Bill</button>
         <button class="btn btn-outline" data-goto="buy">+ Add Purchase</button>
+      </div>
+
+      <div class="veg-banner" id="morningVegCard">
+        <div class="card-title" style="margin-bottom:4px;">
+          <span id="vegCardTitle">Morning Veg Prices (₹/kg)</span>
+          <span class="badge badge-ok" id="vegDateBadge">Today</span>
+        </div>
+        <p class="text-muted" id="vegCardNote" style="margin:0 0 8px;">Tirunelveli market reference rates pre-loaded. Rates auto-carry forward every morning so you only tweak changes.</p>
+        <div class="row" style="margin-bottom:6px;">
+          <button type="button" class="btn btn-accent btn-sm" id="toggleVegEditorBtn">Update Today's Veg Prices</button>
+          <a href="https://vegetablemarketprice.com/market/tirunelveli/today" target="_blank" rel="noopener" class="btn btn-outline btn-sm shrink" style="text-decoration:none;">Live Market</a>
+        </div>
+        <div id="vegEditorWrap" style="display:none;margin-top:8px;">
+          <div class="veg-row" style="font-size:11px;font-weight:700;color:var(--muted);padding-top:0;">
+            <span>Vegetable</span>
+            <span style="text-align:center;">Buy ₹/kg</span>
+            <span style="text-align:center;">Sell ₹/kg</span>
+          </div>
+          <div id="vegRowsList"></div>
+          <div class="row" style="margin-top:10px;">
+            <button type="button" class="btn btn-secondary btn-sm shrink" id="keepVegYesterdayBtn">Keep As-Is</button>
+            <button type="button" class="btn btn-primary btn-sm" id="saveMorningVegBtn">Save &amp; Sync to Stock</button>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -598,7 +781,7 @@
       </div>
 
       <div class="card" style="padding:12px;">
-        <input type="search" id="sellSearch" placeholder="Search item to bill (e.g. Rice, Oil, Milk)...">
+        <div class="row"><input type="search" id="sellSearch" placeholder="Search item to bill (e.g. Rice, Oil, Milk)..."><button type="button" class="mic-btn shrink" data-mic-target="sellSearch" aria-label="Speak item name" title="Speak to search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
         <div id="sellGrid" class="sell-grid"></div>
       </div>
     </section>
@@ -606,11 +789,12 @@
     <!-- STOCK / INVENTORY VIEW -->
     <section id="view-stock" class="view">
       <div class="row" style="margin-bottom:10px;">
-        <input type="search" id="stockSearch" placeholder="Search inventory...">
+        <input type="search" id="stockSearch" placeholder="Search inventory..."><button type="button" class="mic-btn shrink" data-mic-target="stockSearch" aria-label="Speak stock name" title="Speak to search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
         <button class="btn btn-primary shrink" id="openAddProductBtn" type="button">+ Item</button>
       </div>
       <div class="pill-group" id="stockFilters">
         <button class="pill active" data-filter="all">All</button>
+        <button class="pill" data-filter="veg">Vegetables</button>
         <button class="pill" data-filter="low">Low Stock</button>
         <button class="pill" data-filter="out">Out of Stock</button>
       </div>
@@ -631,8 +815,94 @@
       </div>
 
       <div id="subtab-purchase">
+        <div class="scan-box">
+          <div class="card-title" style="margin-bottom:4px;">
+            <span>Scan Inventory Bill (Auto-Detect)</span>
+            <span class="badge badge-ok">FREE OCR</span>
+          </div>
+          <p class="text-muted" style="margin:0 0 10px;">Take a clear photo of your wholesaler bill (or pick from gallery). Item names, quantities, and buy prices are detected automatically for you to review before adding.</p>
+          <div class="field" style="margin-bottom:8px;">
+            <label class="field-label" for="scanLangSelect" id="scanLangLabel">Bill Language (Read / படிக்க)</label>
+            <select id="scanLangSelect" style="padding:8px 10px;font-size:13px;">
+              <option value="eng+tam">English + தமிழ் (Mixed Bill)</option>
+              <option value="tam">தமிழ் மட்டும் (Tamil Only)</option>
+              <option value="eng">English Only</option>
+            </select>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button type="button" class="btn btn-primary" id="openLiveCamBtn">Open Live Camera</button>
+            <label class="btn btn-outline" style="margin:0;cursor:pointer;">
+              Choose Image
+              <input type="file" id="scanGalleryInput" accept="image/*" style="display:none;">
+            </label>
+          </div>
+          <label class="btn btn-secondary btn-sm btn-block" style="margin:0 0 4px;cursor:pointer;">
+            Or Use Phone Camera App
+            <input type="file" id="scanCameraInput" accept="image/*" capture="environment" style="display:none;">
+          </label>
+          <div id="liveCamBox" style="display:none;">
+            <div class="cam-wrap">
+              <video id="liveCamVideo" class="cam-video" autoplay playsinline muted></video>
+              <div class="cam-guide"></div>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button type="button" class="btn btn-accent" id="captureCamBtn">Capture &amp; Scan</button>
+              <button type="button" class="btn btn-secondary shrink" id="flipCamBtn">Flip</button>
+              <button type="button" class="btn btn-danger shrink" id="closeLiveCamBtn">Stop</button>
+            </div>
+          </div>
+          <div id="camErrorMsg" class="text-muted" style="display:none;margin-top:8px;background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:8px;font-size:12px;"></div>
+          <img id="scanPreviewImg" class="scan-preview" alt="Bill preview">
+          <div id="scanActions" class="row" style="margin-top:10px;display:none;">
+            <button type="button" class="btn btn-accent" id="runScanBtn">Scan &amp; Read Bill</button>
+            <button type="button" class="btn btn-secondary shrink" id="clearScanBtn">Clear</button>
+          </div>
+          <div id="scanProgress" class="progress-wrap">
+            <div class="text-muted" id="scanStatusText">Preparing scanner...</div>
+            <div class="progress-bar"><div class="progress-fill" id="scanProgressFill"></div></div>
+          </div>
+          <div style="margin-top:10px;">
+            <button type="button" class="btn btn-secondary btn-sm btn-block" id="togglePasteBillBtn">Or Paste Bill Text (WhatsApp / Copy-Paste)</button>
+            <div id="pasteBillWrap" style="display:none;margin-top:8px;">
+              <textarea id="pasteBillText" rows="4" placeholder="Example:&#10;Ponni Rice 25 52 1300&#10;Sunflower Oil 10 132 1320&#10;Toor Dal 5 kg 138"></textarea>
+              <div class="row" style="margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" id="parsePasteBtn">Detect Items from Text</button><button type="button" class="mic-btn shrink" data-mic-target="pasteBillText" data-mic-append="1" aria-label="Speak bill items" title="Speak bill items"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="scanReviewCard" style="display:none;">
+          <div class="card-title">
+            <span>Review Detected Items</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="addBlankScanRowBtn">+ Add Row</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label class="field-label" for="scanSupplier">Supplier Name</label>
+              <input type="text" id="scanSupplier" placeholder="Optional">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label class="field-label" for="scanMode">Paid By</label>
+              <select id="scanMode">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Credit">Credit (Pay Later)</option>
+              </select>
+            </div>
+          </div>
+          <div id="scanReviewList" style="margin-top:10px;"></div>
+          <div class="text-muted" id="scanReviewTotal" style="margin:8px 0;">Selected total: ₹0</div>
+          <div class="row">
+            <button type="button" class="btn btn-secondary shrink" id="cancelScanReviewBtn">Cancel</button>
+            <button type="button" class="btn btn-accent" id="commitScanBtn">Add Selected to Stock</button>
+          </div>
+          <details style="margin-top:10px;">
+            <summary class="text-muted" style="cursor:pointer;font-weight:600;">View raw detected text</summary>
+            <pre id="scanRawText" style="white-space:pre-wrap;font-size:11px;background:#f1f5f9;padding:8px;border-radius:8px;max-height:140px;overflow:auto;margin:6px 0 0;"></pre>
+          </details>
+        </div>
+
         <div class="card">
-          <div class="card-title"><span>Record Wholesaler Purchase</span></div>
+          <div class="card-title"><span>Manual Purchase Entry</span></div>
           <form id="purchaseForm">
             <div class="field">
               <label class="field-label" for="purProduct">Product</label>
@@ -751,13 +1021,39 @@
           </div>
         </div>
         <p class="text-muted" style="margin:6px 0 10px;">Your data stays saved privately on this phone. Download a backup occasionally so you never lose it.</p>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 6px;">Export Bills (Sales)</div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <button class="btn btn-outline btn-sm" id="exportBillsPdfBtn" type="button">.PDF</button>
+          <button class="btn btn-outline btn-sm" id="exportBillsXlsxBtn" type="button">.XLSX</button>
+          <button class="btn btn-outline btn-sm" id="exportCsvBtn" type="button">.CSV</button>
+        </div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 6px;">Export Stock &amp; Price List</div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <button class="btn btn-outline btn-sm" id="exportStockPdfBtn" type="button">.PDF</button>
+          <button class="btn btn-outline btn-sm" id="exportStockXlsxBtn" type="button">.XLSX</button>
+          <button class="btn btn-outline btn-sm" id="exportStockCsvBtn" type="button">.CSV</button>
+        </div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 6px;">Export Settlements &amp; P&amp;L</div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <button class="btn btn-outline btn-sm" id="exportSettlePdfBtn" type="button">.PDF</button>
+          <button class="btn btn-outline btn-sm" id="exportSettleXlsxBtn" type="button">.XLSX</button>
+          <button class="btn btn-outline btn-sm" id="exportSettleCsvBtn" type="button">.CSV</button>
+        </div>
+
+        <div class="divider"></div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin:6px 0;">Import Bills &amp; Full Backup</div>
         <div class="grid-2" style="margin-bottom:8px;">
-          <button class="btn btn-outline btn-sm" id="exportCsvBtn" type="button">Export Sales CSV</button>
-          <button class="btn btn-outline btn-sm" id="exportJsonBtn" type="button">Backup Data (JSON)</button>
+          <label class="btn btn-primary btn-sm" style="margin:0;cursor:pointer;">
+            Import Bills (.csv/.xlsx)
+            <input type="file" id="importBillsInput" accept=".csv,.xlsx,.xls" style="display:none;">
+          </label>
+          <button class="btn btn-outline btn-sm" id="exportJsonBtn" type="button">Backup Data (.JSON)</button>
         </div>
         <div class="grid-2">
           <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
-            Restore Backup
+            Restore Backup (.JSON)
             <input type="file" id="importJsonInput" accept=".json" style="display:none;">
           </label>
           <button class="btn btn-danger btn-sm" id="openResetModalBtn" type="button">Clear Sample Data</button>
@@ -804,7 +1100,7 @@
       <input type="hidden" id="prodId">
       <div class="field">
         <label class="field-label" for="prodName">Item Name</label>
-        <input type="text" id="prodName" placeholder="e.g. Ponni Rice" required>
+        <div class="row"><input type="text" id="prodName" placeholder="e.g. Ponni Rice" required><button type="button" class="mic-btn shrink" data-mic-target="prodName" aria-label="Speak product name" title="Speak product name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -996,6 +1292,7 @@
 
   // Navigation
   function switchTab(tab) {
+    if (typeof stopLiveCamera === "function") stopLiveCamera();
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     const view = document.getElementById('view-' + tab);
@@ -1246,6 +1543,7 @@
     document.getElementById('stockValueLabel').textContent = 'Stock Cost: ' + fmt(totalStockVal);
 
     let list = state.products.filter(p => p.name.toLowerCase().includes(q));
+    if (stockFilter === 'veg') list = list.filter(p => p.category === 'veg');
     if (stockFilter === 'low') list = list.filter(p => Number(p.stock) > 0 && Number(p.stock) <= Number(p.min));
     if (stockFilter === 'out') list = list.filter(p => Number(p.stock) <= 0);
 
@@ -1703,8 +2001,1101 @@
     } catch (e) {}
   }
 
+  // -------- BILL SCANNER (FREE CLIENT-SIDE OCR + SMART PARSER) --------
+  let scanItems = [];
+  let scanImageData = null;
+
+  function normName(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g, ' ').trim();
+  }
+
+  function findBestProductMatch(rawName) {
+    const n = normName(rawName);
+    if (!n) return '';
+    // 1. exact normalized match
+    let hit = state.products.find(p => normName(p.name) === n);
+    if (hit) return hit.id;
+    // 2. substring match
+    hit = state.products.find(p => {
+      const pn = normName(p.name);
+      return pn.length >= 3 && (n.includes(pn) || pn.includes(n));
+    });
+    if (hit) return hit.id;
+    // 3. token overlap match
+    const tokens = n.split(' ').filter(t => t.length >= 2);
+    if (!tokens.length) return '';
+    let bestId = '';
+    let bestScore = 0;
+    state.products.forEach(p => {
+      const pTokens = normName(p.name).split(' ').filter(t => t.length >= 2);
+      if (!pTokens.length) return;
+      const overlap = tokens.filter(t => pTokens.includes(t)).length;
+      const score = overlap / Math.max(pTokens.length, 1);
+      if (overlap >= 1 && score >= 0.5 && score > bestScore) {
+        bestScore = score;
+        bestId = p.id;
+      }
+    });
+    return bestId;
+  }
+
+  function parseBillText(text) {
+    const ignoreWords = /(^|\b)(sub\s*total|grand\s*total|net\s*total|total|cgst|sgst|igst|gstin|gst|tax|invoice|inv\.?|bill\s*no|bill\s*date|date|time|phone|mob|mobile|tel|email|address|round\s*off|rupees|discount|balance|paid|change|cashier|thank|welcome|hsn|sac|mrp\s*rate|qty\s*rate|particulars|description|sl\.?\s*no|sr\.?\s*no|page)(\b|$)|மொத்தம்|நிகர|வரி|தள்ளுபடி|நன்றி|ரசீது|தேதி|தொலைபேசி/i;
+    const unitMap = { kg: 'kg', kgs: 'kg', g: 'kg', gm: 'kg', gms: 'kg', l: 'L', ltr: 'L', ltrs: 'L', litre: 'L', lit: 'L', pkt: 'pkt', pkts: 'pkt', pack: 'pkt', box: 'pcs', pc: 'pcs', pcs: 'pcs', nos: 'pcs', no: 'pcs', doz: 'dozen', dozen: 'dozen', 'கிலோ': 'kg', 'லி': 'L', 'லிட்டர்': 'L', 'பாக்கெட்': 'pkt', 'எண்ணம்': 'pcs' };
+    const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 4);
+    const results = [];
+
+    lines.forEach(rawLine => {
+      if (ignoreWords.test(rawLine) && !/\d+\s+\d/.test(rawLine.replace(/gst|tax|date|bill|total/gi, ''))) {
+        return;
+      }
+      if (/^(total|sub\s*total|grand\s*total|cgst|sgst|igst|tax|round\s*off|discount)/i.test(rawLine)) {
+        return;
+      }
+      // Clean OCR noise
+      let line = rawLine
+        .replace(/^\s*\d{1,3}[.)\]]\s+/, '')
+        .replace(/₹|rs\.?|inr|\/-|\|/gi, ' ')
+        .replace(/[,]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      // Skip phone numbers / dates / GSTIN-like lines
+      if (/\b\d{10,}\b/.test(line) || /\b\d{2}[\/\-]\d{2}[\/\-]\d{2,4}\b/.test(line)) return;
+
+      // Pattern A: qty x rate or qty @ rate
+      let qty = 1;
+      let cost = 0;
+      let name = '';
+      let unit = 'pcs';
+
+      const xMatch = line.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*[xX×@]\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?$/);
+      if (xMatch && xMatch[1].replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length >= 2) {
+        name = xMatch[1].trim();
+        qty = parseFloat(xMatch[2]) || 1;
+        cost = parseFloat(xMatch[3]) || 0;
+      } else {
+        // Extract trailing numbers (up to 3: qty, rate, total)
+        const numMatches = [];
+        const tokens = line.split(' ');
+        while (tokens.length > 0) {
+          const tok = tokens[tokens.length - 1];
+          const unitOnly = tok.toLowerCase().replace(/[^a-z]/g, '');
+          if (unitMap[unitOnly] && tokens.length >= 2 && /^\d+(?:\.\d+)?$/.test(tokens[tokens.length - 2])) {
+            unit = unitMap[unitOnly];
+            tokens.pop();
+            continue;
+          }
+          const combined = tok.match(/^(\d+(?:\.\d+)?)(kg|kgs|g|gm|l|ltr|pkt|pcs|pc|nos)$/i);
+          if (combined) {
+            numMatches.unshift(parseFloat(combined[1]));
+            unit = unitMap[combined[2].toLowerCase()] || unit;
+            tokens.pop();
+            continue;
+          }
+          if (/^\d+(?:\.\d+)?$/.test(tok)) {
+            numMatches.unshift(parseFloat(tok));
+            tokens.pop();
+          } else {
+            break;
+          }
+        }
+        name = tokens.join(' ').replace(/[\-:]+$/, '').trim();
+        if (!name || name.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length < 2 || numMatches.length === 0) return;
+
+        if (numMatches.length >= 3) {
+          const a = numMatches[numMatches.length - 3];
+          const b = numMatches[numMatches.length - 2];
+          const c = numMatches[numMatches.length - 1];
+          if (Math.abs(a * b - c) <= Math.max(2, c * 0.05)) {
+            qty = a;
+            cost = b;
+          } else {
+            qty = a > 0 && a < 500 ? a : 1;
+            cost = b;
+          }
+        } else if (numMatches.length === 2) {
+          qty = numMatches[0] > 0 ? numMatches[0] : 1;
+          cost = numMatches[1];
+        } else {
+          qty = 1;
+          cost = numMatches[0];
+        }
+      }
+
+      if (!name || cost <= 0 || qty <= 0) return;
+      const matchId = findBestProductMatch(name);
+      const matchedProd = matchId ? state.products.find(p => p.id === matchId) : null;
+      results.push({
+        id: uid(),
+        selected: true,
+        productId: matchId,
+        name: matchedProd ? matchedProd.name : name,
+        unit: matchedProd ? matchedProd.unit : unit,
+        qty: Math.round(qty * 100) / 100,
+        cost: Math.round(cost * 100) / 100,
+        sellPrice: matchedProd ? Number(matchedProd.price) : Math.ceil(cost * 1.15)
+      });
+    });
+
+    return results;
+  }
+
+  function renderScanReview() {
+    const card = document.getElementById('scanReviewCard');
+    const listEl = document.getElementById('scanReviewList');
+    if (!scanItems.length) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = 'block';
+    const prodOpts = state.products.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + esc(p.unit) + ')</option>').join('');
+
+    listEl.innerHTML = scanItems.map((row, idx) => {
+      const isNew = !row.productId;
+      return '<div class="scan-row" data-scan-idx="' + idx + '">' +
+        '<div class="scan-row-head">' +
+          '<input type="checkbox" class="sc-check" ' + (row.selected ? 'checked' : '') + '>' +
+          '<input type="text" class="sc-name" value="' + esc(row.name) + '" placeholder="Item name" style="padding:7px 8px;font-size:14px;font-weight:700;">' +
+          '<button type="button" class="btn btn-danger btn-sm shrink sc-del" style="min-height:32px;padding:4px 8px;">&times;</button>' +
+        '</div>' +
+        '<div style="margin-bottom:6px;">' +
+          '<select class="sc-match" style="padding:7px 8px;font-size:12px;">' +
+            '<option value="" ' + (isNew ? 'selected' : '') + '>+ Add as NEW item in Stock</option>' +
+            prodOpts +
+          '</select>' +
+        '</div>' +
+        '<div class="scan-grid">' +
+          '<div><label>Qty (' + esc(row.unit) + ')</label><input type="number" step="any" min="0.01" class="sc-qty" value="' + fmtQty(row.qty) + '"></div>' +
+          '<div><label>Buy Price / Unit (₹)</label><input type="number" step="any" min="0" class="sc-cost" value="' + row.cost + '"></div>' +
+          (isNew ? '<div><label>Unit</label><select class="sc-unit"><option value="pcs">pcs</option><option value="kg">kg</option><option value="L">L</option><option value="pkt">pkt</option><option value="dozen">dozen</option></select></div>' : '') +
+          (isNew ? '<div><label>Sell Price / Unit (₹)</label><input type="number" step="any" min="0" class="sc-sell" value="' + row.sellPrice + '"></div>' : '') +
+        '</div>' +
+        '<div class="text-muted" style="margin-top:6px;text-align:right;">Line total: <strong>' + fmt(row.qty * row.cost) + '</strong></div>' +
+      '</div>';
+    }).join('');
+
+    listEl.querySelectorAll('.scan-row').forEach(el => {
+      const idx = Number(el.dataset.scanIdx);
+      const row = scanItems[idx];
+      const matchSel = el.querySelector('.sc-match');
+      matchSel.value = row.productId || '';
+      const unitSel = el.querySelector('.sc-unit');
+      if (unitSel) unitSel.value = row.unit || 'pcs';
+
+      el.querySelector('.sc-check').addEventListener('change', e => { row.selected = e.target.checked; updateScanTotal(); });
+      el.querySelector('.sc-name').addEventListener('input', e => { row.name = e.target.value; });
+      el.querySelector('.sc-match').addEventListener('change', e => {
+        row.productId = e.target.value;
+        const p = state.products.find(x => x.id === row.productId);
+        if (p) {
+          row.name = p.name;
+          row.unit = p.unit;
+          row.sellPrice = Number(p.price);
+        }
+        renderScanReview();
+      });
+      el.querySelector('.sc-qty').addEventListener('input', e => {
+        row.qty = Math.max(0, Number(e.target.value || 0));
+        updateScanTotal();
+      });
+      el.querySelector('.sc-cost').addEventListener('input', e => {
+        row.cost = Math.max(0, Number(e.target.value || 0));
+        updateScanTotal();
+      });
+      if (unitSel) unitSel.addEventListener('change', e => { row.unit = e.target.value; });
+      const sellInp = el.querySelector('.sc-sell');
+      if (sellInp) sellInp.addEventListener('input', e => { row.sellPrice = Math.max(0, Number(e.target.value || 0)); });
+      el.querySelector('.sc-del').addEventListener('click', () => {
+        scanItems.splice(idx, 1);
+        renderScanReview();
+      });
+    });
+
+    updateScanTotal();
+  }
+
+  function updateScanTotal() {
+    const sel = scanItems.filter(r => r.selected);
+    const total = sel.reduce((a, r) => a + (Number(r.qty || 0) * Number(r.cost || 0)), 0);
+    document.getElementById('scanReviewTotal').innerHTML = 'Selected items: <strong>' + sel.length + '</strong> &bull; Total bill: <strong>' + fmt(total) + '</strong>';
+  }
+
+  // Live in-app camera access (getUserMedia)
+  let camStream = null;
+  let camFacing = 'environment';
+
+  function stopLiveCamera() {
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+    }
+    const video = document.getElementById('liveCamVideo');
+    if (video) video.srcObject = null;
+    const box = document.getElementById('liveCamBox');
+    if (box) box.style.display = 'none';
+  }
+
+  async function startLiveCamera() {
+    const errEl = document.getElementById('camErrorMsg');
+    errEl.style.display = 'none';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      errEl.textContent = 'Live camera is not available in this view. Open your GitHub Pages https:// link in Chrome, or tap "Or Use Phone Camera App" / "Choose Image" above.';
+      errEl.style.display = 'block';
+      showToast('Use Phone Camera App or Choose Image');
+      return;
+    }
+    stopLiveCamera();
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: camFacing } },
+        audio: false
+      });
+      const video = document.getElementById('liveCamVideo');
+      video.srcObject = camStream;
+      document.getElementById('liveCamBox').style.display = 'block';
+      await video.play();
+    } catch (err) {
+      stopLiveCamera();
+      const name = err && err.name ? err.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        errEl.textContent = 'Camera permission denied. In Chrome, tap the lock/settings icon beside the address bar → Permissions → Camera → Allow, then tap "Open Live Camera" again.';
+      } else {
+        errEl.textContent = 'Could not start live camera (' + (name || 'blocked') + '). Try "Or Use Phone Camera App" or "Choose Image" above.';
+      }
+      errEl.style.display = 'block';
+      showToast('Camera access needed');
+    }
+  }
+
+  document.getElementById('openLiveCamBtn').addEventListener('click', startLiveCamera);
+  document.getElementById('closeLiveCamBtn').addEventListener('click', stopLiveCamera);
+  document.getElementById('flipCamBtn').addEventListener('click', () => {
+    camFacing = camFacing === 'environment' ? 'user' : 'environment';
+    startLiveCamera();
+  });
+  document.getElementById('captureCamBtn').addEventListener('click', () => {
+    const video = document.getElementById('liveCamVideo');
+    if (!video || !video.videoWidth) {
+      showToast('Camera still starting...');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    scanImageData = canvas.toDataURL('image/jpeg', 0.92);
+    stopLiveCamera();
+    const img = document.getElementById('scanPreviewImg');
+    img.src = scanImageData;
+    img.style.display = 'block';
+    document.getElementById('scanActions').style.display = 'flex';
+    document.getElementById('runScanBtn').click();
+  });
+
+  function handleBillImagePick(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      scanImageData = reader.result;
+      const img = document.getElementById('scanPreviewImg');
+      img.src = scanImageData;
+      img.style.display = 'block';
+      document.getElementById('scanActions').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('scanCameraInput').addEventListener('change', e => {
+    handleBillImagePick(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+  document.getElementById('scanGalleryInput').addEventListener('change', e => {
+    handleBillImagePick(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+  document.getElementById('clearScanBtn').addEventListener('click', () => {
+    scanImageData = null;
+    document.getElementById('scanPreviewImg').style.display = 'none';
+    document.getElementById('scanPreviewImg').src = '';
+    document.getElementById('scanActions').style.display = 'none';
+    document.getElementById('scanProgress').style.display = 'none';
+  });
+
+  document.getElementById('runScanBtn').addEventListener('click', async () => {
+    if (!scanImageData) return;
+    const progWrap = document.getElementById('scanProgress');
+    const statusTxt = document.getElementById('scanStatusText');
+    const fill = document.getElementById('scanProgressFill');
+    progWrap.style.display = 'block';
+    fill.style.width = '5%';
+    statusTxt.textContent = 'Starting free OCR scanner...';
+
+    if (typeof window.Tesseract === 'undefined') {
+      statusTxt.textContent = 'Scanner needs internet the first time to load. Please check your connection or use Paste Bill Text below.';
+      fill.style.width = '0%';
+      showToast('Connect to internet to scan bill photo');
+      return;
+    }
+
+    const btn = document.getElementById('runScanBtn');
+    btn.disabled = true;
+    try {
+      const ocrLang = (document.getElementById('scanLangSelect') && document.getElementById('scanLangSelect').value) || 'eng+tam';
+      statusTxt.textContent = (ocrLang.includes('tam') ? 'Loading Tamil + English reader... ' : 'Loading reader... ');
+      const res = await window.Tesseract.recognize(scanImageData, ocrLang, {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            const pct = Math.round((m.progress || 0) * 100);
+            fill.style.width = Math.max(15, pct) + '%';
+            statusTxt.textContent = 'Reading bill text... ' + pct + '%';
+          } else if (m.status) {
+            statusTxt.textContent = m.status.charAt(0).toUpperCase() + m.status.slice(1) + '...';
+          }
+        }
+      });
+      const rawText = (res && res.data && res.data.text) ? res.data.text : '';
+      document.getElementById('scanRawText').textContent = rawText || '(No text detected)';
+      const parsed = parseBillText(rawText);
+      fill.style.width = '100%';
+      if (parsed.length) {
+        scanItems = parsed;
+        statusTxt.textContent = 'Detected ' + parsed.length + ' items! Review & edit below.';
+        renderScanReview();
+        showToast('Detected ' + parsed.length + ' items from bill');
+      } else {
+        scanItems = [{
+          id: uid(), selected: true, productId: '', name: '', unit: 'pcs', qty: 1, cost: 0, sellPrice: 0
+        }];
+        statusTxt.textContent = 'Could not auto-split lines. Check "View raw detected text" or enter items below.';
+        renderScanReview();
+        showToast('Check raw text or add rows manually');
+      }
+    } catch (err) {
+      statusTxt.textContent = 'Could not read image. Try a brighter, straighter photo or use Paste Bill Text.';
+      showToast('Scan failed — try clearer photo');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('togglePasteBillBtn').addEventListener('click', () => {
+    const w = document.getElementById('pasteBillWrap');
+    w.style.display = w.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('parsePasteBtn').addEventListener('click', () => {
+    const txt = document.getElementById('pasteBillText').value || '';
+    document.getElementById('scanRawText').textContent = txt;
+    const parsed = parseBillText(txt);
+    if (!parsed.length) {
+      showToast('No valid item lines found');
+      return;
+    }
+    scanItems = parsed;
+    renderScanReview();
+    showToast('Detected ' + parsed.length + ' items from text');
+  });
+
+  document.getElementById('addBlankScanRowBtn').addEventListener('click', () => {
+    scanItems.push({ id: uid(), selected: true, productId: '', name: '', unit: 'pcs', qty: 1, cost: 0, sellPrice: 0 });
+    renderScanReview();
+  });
+  document.getElementById('cancelScanReviewBtn').addEventListener('click', () => {
+    scanItems = [];
+    renderScanReview();
+  });
+
+  document.getElementById('commitScanBtn').addEventListener('click', () => {
+    const supplier = (document.getElementById('scanSupplier').value || '').trim();
+    const mode = document.getElementById('scanMode').value;
+    const chosen = scanItems.filter(r => r.selected && r.name.trim() && Number(r.qty) > 0 && Number(r.cost) >= 0);
+    if (!chosen.length) {
+      showToast('Select at least 1 valid item');
+      return;
+    }
+
+    let addedCount = 0;
+    let newProdCount = 0;
+    chosen.forEach(row => {
+      let prod = row.productId ? state.products.find(p => p.id === row.productId) : null;
+      const qty = Math.round(Number(row.qty) * 100) / 100;
+      const unitCost = Math.round(Number(row.cost) * 100) / 100;
+      const total = Math.round(qty * unitCost * 100) / 100;
+
+      if (prod) {
+        prod.stock = Math.round((Number(prod.stock) + qty) * 100) / 100;
+        prod.cost = unitCost;
+      } else {
+        const sell = Number(row.sellPrice) > 0 ? Number(row.sellPrice) : Math.ceil(unitCost * 1.15);
+        prod = {
+          id: uid(),
+          name: row.name.trim(),
+          unit: row.unit || 'pcs',
+          cost: unitCost,
+          price: sell,
+          stock: qty,
+          min: 5
+        };
+        state.products.push(prod);
+        newProdCount++;
+      }
+
+      state.purchases.push({
+        id: uid(),
+        date: todayStr(),
+        productId: prod.id,
+        name: prod.name,
+        unit: prod.unit,
+        qty,
+        unitCost,
+        total,
+        supplier,
+        mode
+      });
+      addedCount++;
+    });
+
+    scanItems = [];
+    document.getElementById('scanSupplier').value = '';
+    document.getElementById('pasteBillText').value = '';
+    saveState();
+    renderAll();
+    showToast('Added ' + addedCount + ' items (' + newProdCount + ' new) to Stock!');
+  });
+
+  // -------- TAMIL / ENGLISH LANGUAGE SWITCHER --------
+  const UI_TEXT = {
+    en: {
+      toggleBtn: 'தமிழ்',
+      nav: { today: 'Today', sell: 'Sell', stock: 'Stock', buy: 'Buy/Exp', pnl: 'P&L' },
+      newBill: '+ New Bill',
+      addPurchase: '+ Add Purchase',
+      openCam: 'Open Live Camera',
+      captureScan: 'Capture & Scan',
+      scanBtn: 'Scan & Read Bill',
+      completeSale: 'Complete Sale & Update Stock',
+      saveProduct: 'Save Product',
+      addItem: '+ Item',
+      savePurchase: 'Save Purchase & Add Stock',
+      saveExpense: 'Save Expense',
+      commitScan: 'Add Selected to Stock',
+      tabPurchase: 'Stock Purchase',
+      tabExpense: 'Shop Expense',
+      sellSearchPh: 'Search item to bill (English / தமிழ்)...',
+      stockSearchPh: 'Search inventory (English / தமிழ்)...',
+      prodNamePh: 'e.g. Ponni Rice / பொன்னி அரிசி',
+      scanLangLabel: 'Bill Language (Read / படிக்க)'
+    },
+    ta: {
+      toggleBtn: 'EN',
+      nav: { today: 'இன்று', sell: 'விற்பனை', stock: 'ஸ்டாக்', buy: 'கொள்முதல்', pnl: 'லாபம்' },
+      newBill: '+ புதிய பில்',
+      addPurchase: '+ கொள்முதல்',
+      openCam: 'கேமரா திறக்க',
+      captureScan: 'புகைப்படம் & ஸ்கேன்',
+      scanBtn: 'பில்லை ஸ்கேன் செய்',
+      completeSale: 'விற்பனை முடி & ஸ்டாக் புதுப்பி',
+      saveProduct: 'பொருள் சேமி',
+      addItem: '+ பொருள்',
+      savePurchase: 'கொள்முதல் சேமி & ஸ்டாக் சேர்',
+      saveExpense: 'செலவு சேமி',
+      commitScan: 'தேர்ந்த பொருட்களை ஸ்டாக்கில் சேர்',
+      tabPurchase: 'ஸ்டாக் கொள்முதல்',
+      tabExpense: 'கடை செலவுகள்',
+      sellSearchPh: 'பில் செய்ய பொருள் தேடு (தமிழ் / English)...',
+      stockSearchPh: 'ஸ்டாக் தேடு (தமிழ் / English)...',
+      prodNamePh: 'உ.ம்: பொன்னி அரிசி / Ponni Rice',
+      scanLangLabel: 'பில் மொழி (படிக்க / Read)'
+    }
+  };
+
+  function applyLanguage() {
+    const lang = state.lang === 'ta' ? 'ta' : 'en';
+    const t = UI_TEXT[lang];
+    document.documentElement.lang = lang;
+
+    const tog = document.getElementById('langToggleBtn');
+    if (tog) tog.textContent = t.toggleBtn;
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const span = btn.querySelector('span');
+      const key = btn.dataset.tab;
+      if (span && t.nav[key]) span.textContent = t.nav[key];
+    });
+
+    const mapId = [
+      ['openLiveCamBtn', t.openCam],
+      ['captureCamBtn', t.captureScan],
+      ['runScanBtn', t.scanBtn],
+      ['completeSaleBtn', t.completeSale],
+      ['openAddProductBtn', t.addItem],
+      ['commitScanBtn', t.commitScan],
+      ['scanLangLabel', t.scanLangLabel]
+    ];
+    mapId.forEach(([id, txt]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    });
+
+    const newBillBtn = document.querySelector('[data-goto="sell"]');
+    if (newBillBtn) newBillBtn.textContent = t.newBill;
+    const addPurBtn = document.querySelector('[data-goto="buy"]');
+    if (addPurBtn) addPurBtn.textContent = t.addPurchase;
+
+    const subPur = document.querySelector('[data-subtab="purchase"]');
+    if (subPur) subPur.textContent = t.tabPurchase;
+    const subExp = document.querySelector('[data-subtab="expense"]');
+    if (subExp) subExp.textContent = t.tabExpense;
+
+    const purSub = document.querySelector('#purchaseForm button[type="submit"]');
+    if (purSub) purSub.textContent = t.savePurchase;
+    const expSub = document.querySelector('#expenseForm button[type="submit"]');
+    if (expSub) expSub.textContent = t.saveExpense;
+    const prodSub = document.querySelector('#productForm button[type="submit"]');
+    if (prodSub) prodSub.textContent = t.saveProduct;
+
+    const sellS = document.getElementById('sellSearch');
+    if (sellS) sellS.placeholder = t.sellSearchPh;
+    const stockS = document.getElementById('stockSearch');
+    if (stockS) stockS.placeholder = t.stockSearchPh;
+    const prodN = document.getElementById('prodName');
+    if (prodN) prodN.placeholder = t.prodNamePh;
+  }
+
+  document.getElementById('langToggleBtn').addEventListener('click', () => {
+    state.lang = state.lang === 'ta' ? 'en' : 'ta';
+    saveState();
+    applyLanguage();
+    if (typeof renderVegBoard === 'function') renderVegBoard();
+    showToast(state.lang === 'ta' ? 'தமிழ் மொழி இயக்கப்பட்டது' : 'English language enabled');
+  });
+
+  // -------- SPEAK TO TEXT (WEB SPEECH API: TAMIL ta-IN / ENGLISH en-IN) --------
+  let activeRec = null;
+  let activeMicBtn = null;
+
+  function stopVoiceInput() {
+    if (activeRec) {
+      try { activeRec.stop(); } catch (e) {}
+      activeRec = null;
+    }
+    if (activeMicBtn) {
+      activeMicBtn.classList.remove('listening');
+      activeMicBtn = null;
+    }
+  }
+
+  function startVoiceInput(btn) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast(state.lang === 'ta' ? 'இந்த பிரவுசரில் குரல் உள்ளீடு இல்லை (Chrome பயன்படுத்தவும்)' : 'Voice input needs Chrome on Android/Desktop');
+      return;
+    }
+    if (activeMicBtn === btn) {
+      stopVoiceInput();
+      return;
+    }
+    stopVoiceInput();
+
+    const targetId = btn.dataset.micTarget;
+    const appendMode = btn.dataset.micAppend === '1';
+    const inputEl = document.getElementById(targetId);
+    if (!inputEl) return;
+
+    const rec = new SpeechRec();
+    rec.lang = state.lang === 'ta' ? 'ta-IN' : 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    activeRec = rec;
+    activeMicBtn = btn;
+    btn.classList.add('listening');
+    showToast(state.lang === 'ta' ? 'பேசுங்கள்... (தமிழில் கேட்கிறது)' : 'Listening... Speak now (' + rec.lang + ')');
+
+    rec.onresult = e => {
+      const spoken = (e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) ? e.results[0][0].transcript.trim() : '';
+      if (!spoken) return;
+      if (appendMode) {
+        inputEl.value = (inputEl.value ? inputEl.value.trim() + '\n' : '') + spoken;
+      } else {
+        inputEl.value = spoken;
+      }
+      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      showToast(spoken);
+    };
+
+    rec.onerror = e => {
+      const err = e && e.error ? e.error : '';
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        showToast(state.lang === 'ta' ? 'மைக் அனுமதி தேவை (Allow Mic in Chrome)' : 'Please allow Microphone permission in Chrome');
+      } else if (err === 'no-speech') {
+        showToast(state.lang === 'ta' ? 'குரல் கேட்கவில்லை, மீண்டும் முயற்சிக்கவும்' : 'No speech heard, try again');
+      } else {
+        showToast('Voice error: ' + (err || 'try again'));
+      }
+    };
+
+    rec.onend = () => {
+      stopVoiceInput();
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      stopVoiceInput();
+    }
+  }
+
+  document.querySelectorAll('[data-mic-target]').forEach(btn => {
+    btn.addEventListener('click', () => startVoiceInput(btn));
+  });
+
+  // -------- DAILY MORNING VEGETABLE PRICES (Tirunelveli baseline, auto-carries forward each morning) --------
+  const DEFAULT_VEG_LIST = [
+    { id: 'v_onion_big', name: 'Onion Big (பெரிய வெங்காயம்)', unit: 'kg', buy: 36, sell: 44 },
+    { id: 'v_onion_small', name: 'Onion Small (சின்ன வெங்காயம்)', unit: 'kg', buy: 61, sell: 73 },
+    { id: 'v_tomato', name: 'Tomato (தக்காளி)', unit: 'kg', buy: 25, sell: 31 },
+    { id: 'v_potato', name: 'Potato (உருளைக்கிழங்கு)', unit: 'kg', buy: 28, sell: 34 },
+    { id: 'v_carrot', name: 'Carrot (கேரட்)', unit: 'kg', buy: 36, sell: 44 },
+    { id: 'v_beetroot', name: 'Beetroot (பீட்ரூட்)', unit: 'kg', buy: 35, sell: 43 },
+    { id: 'v_chilli', name: 'Green Chilli (பச்சை மிளகாய்)', unit: 'kg', buy: 56, sell: 68 },
+    { id: 'v_brinjal', name: 'Brinjal (கத்திரிக்காய்)', unit: 'kg', buy: 33, sell: 40 },
+    { id: 'v_okra', name: 'Ladies Finger (வெண்டைக்காய்)', unit: 'kg', buy: 31, sell: 37 },
+    { id: 'v_beans', name: 'French Beans (பீன்ஸ்)', unit: 'kg', buy: 60, sell: 72 },
+    { id: 'v_drumstick', name: 'Drumstick (முருங்கைக்காய்)', unit: 'kg', buy: 60, sell: 72 },
+    { id: 'v_cabbage', name: 'Cabbage (முட்டைக்கோஸ்)', unit: 'kg', buy: 28, sell: 34 },
+    { id: 'v_coconut', name: 'Coconut (தேங்காய்)', unit: 'kg', buy: 62, sell: 75 },
+    { id: 'v_garlic', name: 'Garlic (பூண்டு)', unit: 'kg', buy: 141, sell: 169 },
+    { id: 'v_ginger', name: 'Ginger (இஞ்சி)', unit: 'kg', buy: 133, sell: 160 }
+  ];
+
+  function ensureVegData() {
+    if (!Array.isArray(state.vegList) || !state.vegList.length) {
+      state.vegList = DEFAULT_VEG_LIST.map(v => ({ ...v }));
+      state.lastVegDate = '';
+    }
+    if (!Array.isArray(state.vegHistory)) state.vegHistory = [];
+    // Ensure every vegetable exists in Stock products (category: 'veg')
+    state.vegList.forEach(v => {
+      const existing = state.products.find(p => p.id === v.id);
+      if (!existing) {
+        state.products.push({
+          id: v.id,
+          name: v.name,
+          unit: v.unit || 'kg',
+          cost: Number(v.buy),
+          price: Number(v.sell),
+          stock: 10,
+          min: 3,
+          category: 'veg'
+        });
+      }
+    });
+    saveState();
+  }
+
+  function renderVegBoard() {
+    const t = todayStr();
+    const isUpdatedToday = state.lastVegDate === t;
+    const badge = document.getElementById('vegDateBadge');
+    const title = document.getElementById('vegCardTitle');
+    const note = document.getElementById('vegCardNote');
+    const wrap = document.getElementById('vegEditorWrap');
+
+    if (state.lang === 'ta') {
+      title.textContent = 'காலை காய்கறி விலை (₹/கிலோ)';
+      badge.textContent = isUpdatedToday ? 'இன்று புதுப்பிக்கப்பட்டது' : 'இன்று காலை';
+      note.textContent = isUpdatedToday
+        ? 'இன்றைய காய்கறி விலைகள் ஸ்டாக் & பில்லிங்கில் சேர்க்கப்பட்டுவிட்டன.'
+        : 'ஒவ்வொரு காலையும் நேற்றைய விலை தானாக வரும். மாறிய விலையை மட்டும் திருத்தி சேமிக்கவும்.';
+    } else {
+      title.textContent = 'Morning Veg Prices (₹/kg)';
+      badge.textContent = isUpdatedToday ? 'Updated Today' : 'Morning Check';
+      note.textContent = isUpdatedToday
+        ? "Today's vegetable prices are synced with Stock & Billing."
+        : "Yesterday's rates auto-loaded for this morning. Tweak any changes and tap Save.";
+    }
+    badge.className = isUpdatedToday ? 'badge badge-ok' : 'badge badge-low';
+
+    // Auto-open the board every new morning until saved/confirmed
+    if (!isUpdatedToday && wrap.dataset.manualClose !== '1') {
+      wrap.style.display = 'block';
+    }
+
+    const listEl = document.getElementById('vegRowsList');
+    listEl.innerHTML = state.vegList.map((v, idx) => {
+      return '<div class="veg-row" data-veg-idx="' + idx + '">' +
+        '<div style="font-size:12px;font-weight:700;line-height:1.25;">' + esc(v.name) + '</div>' +
+        '<div>' +
+          '<input type="number" step="1" min="0" class="vg-buy" value="' + v.buy + '">' +
+          '<div class="veg-nudge"><button type="button" class="vg-b-dec">−2</button><button type="button" class="vg-b-inc">+2</button></div>' +
+        '</div>' +
+        '<div>' +
+          '<input type="number" step="1" min="0" class="vg-sell" value="' + v.sell + '">' +
+          '<div class="veg-nudge"><button type="button" class="vg-s-dec">−2</button><button type="button" class="vg-s-inc">+2</button></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    listEl.querySelectorAll('.veg-row').forEach(row => {
+      const idx = Number(row.dataset.vegIdx);
+      const v = state.vegList[idx];
+      const buyInp = row.querySelector('.vg-buy');
+      const sellInp = row.querySelector('.vg-sell');
+      buyInp.addEventListener('input', () => { v.buy = Math.max(0, Number(buyInp.value || 0)); });
+      sellInp.addEventListener('input', () => { v.sell = Math.max(0, Number(sellInp.value || 0)); });
+      row.querySelector('.vg-b-dec').addEventListener('click', () => { v.buy = Math.max(0, Number(v.buy) - 2); buyInp.value = v.buy; });
+      row.querySelector('.vg-b-inc').addEventListener('click', () => { v.buy = Number(v.buy) + 2; buyInp.value = v.buy; });
+      row.querySelector('.vg-s-dec').addEventListener('click', () => { v.sell = Math.max(0, Number(v.sell) - 2); sellInp.value = v.sell; });
+      row.querySelector('.vg-s-inc').addEventListener('click', () => { v.sell = Number(v.sell) + 2; sellInp.value = v.sell; });
+    });
+  }
+
+  function syncVegPricesToStock(msg) {
+    const t = todayStr();
+    state.vegList.forEach(v => {
+      let prod = state.products.find(p => p.id === v.id);
+      if (prod) {
+        prod.cost = Number(v.buy);
+        prod.price = Number(v.sell);
+        prod.category = 'veg';
+      } else {
+        state.products.push({
+          id: v.id, name: v.name, unit: v.unit || 'kg',
+          cost: Number(v.buy), price: Number(v.sell),
+          stock: 10, min: 3, category: 'veg'
+        });
+      }
+    });
+    state.lastVegDate = t;
+    state.vegHistory = (state.vegHistory || []).filter(h => h.date !== t);
+    state.vegHistory.push({ date: t, items: state.vegList.map(v => ({ id: v.id, buy: v.buy, sell: v.sell })) });
+    if (state.vegHistory.length > 30) state.vegHistory.shift();
+    saveState();
+    const wrap = document.getElementById('vegEditorWrap');
+    wrap.style.display = 'none';
+    wrap.dataset.manualClose = '1';
+    renderAll();
+    renderVegBoard();
+    showToast(msg);
+  }
+
+  document.getElementById('toggleVegEditorBtn').addEventListener('click', () => {
+    const wrap = document.getElementById('vegEditorWrap');
+    const isOpen = wrap.style.display !== 'none';
+    wrap.style.display = isOpen ? 'none' : 'block';
+    wrap.dataset.manualClose = isOpen ? '1' : '0';
+  });
+  document.getElementById('keepVegYesterdayBtn').addEventListener('click', () => {
+    syncVegPricesToStock(state.lang === 'ta' ? 'இன்றைய காய்கறி விலை உறுதி செய்யப்பட்டது!' : "Confirmed today's vegetable prices!");
+  });
+  document.getElementById('saveMorningVegBtn').addEventListener('click', () => {
+    syncVegPricesToStock(state.lang === 'ta' ? 'காய்கறி விலை ஸ்டாக்கில் புதுப்பிக்கப்பட்டது!' : "Today's vegetable prices saved to Stock!");
+  });
+
+  // -------- EXPORT & IMPORT CENTER (.PDF, .XLSX, .CSV) --------
+  function csvCell(v) {
+    const s = String(v == null ? '' : v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const lines = [headers.map(csvCell).join(',')];
+    rows.forEach(r => lines.push(r.map(csvCell).join(',')));
+    downloadFile(filename, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+  }
+
+  function exportXlsxWorkbook(filename, sheets) {
+    if (typeof window.XLSX === 'undefined') {
+      showToast('Excel export needs internet once to load. Use .CSV offline!');
+      return false;
+    }
+    const wb = window.XLSX.utils.book_new();
+    sheets.forEach(sh => {
+      const ws = window.XLSX.utils.aoa_to_sheet([sh.headers, ...sh.rows]);
+      window.XLSX.utils.book_append_sheet(wb, ws, sh.name.slice(0, 31));
+    });
+    window.XLSX.writeFile(wb, filename);
+    return true;
+  }
+
+  function exportPdfTable(filename, title, subtitle, headers, rows) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast('PDF export needs internet once. Opening print dialog instead.');
+      window.print();
+      return false;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: headers.length > 6 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
+    doc.setFontSize(15);
+    doc.text(title, 40, 42);
+    doc.setFontSize(10);
+    doc.setTextColor(90);
+    doc.text(subtitle, 40, 58);
+    // Replace ₹ symbol with Rs. for standard Helvetica PDF font compatibility
+    const safeHeaders = headers.map(h => String(h).replace(/₹/g, 'Rs.'));
+    const safeRows = rows.map(r => r.map(c => String(c == null ? '' : c).replace(/₹/g, 'Rs.')));
+    if (typeof doc.autoTable === 'function') {
+      doc.autoTable({
+        startY: 72,
+        head: [safeHeaders],
+        body: safeRows,
+        styles: { fontSize: 8.5, cellPadding: 4 },
+        headStyles: { fillColor: [15, 118, 110] }
+      });
+    } else {
+      let y = 84;
+      safeRows.slice(0, 35).forEach(r => { doc.text(r.join(' | '), 40, y); y += 14; });
+    }
+    doc.save(filename);
+    return true;
+  }
+
+  function getBillsTable() {
+    const headers = ['Date', 'Time', 'Mode', 'Customer', 'Status', 'Items', 'Total (Rs)', 'Cost (Rs)', 'Profit (Rs)'];
+    const rows = state.sales.map(s => [
+      s.date,
+      s.time || '',
+      s.mode,
+      s.customer || '',
+      s.settled === false ? 'Pending' : 'Paid',
+      (s.items || []).map(i => fmtQty(i.qty) + ' ' + i.name).join(' | '),
+      Number(s.total || 0),
+      Number(s.cost || 0),
+      Math.round((Number(s.total || 0) - Number(s.cost || 0)) * 100) / 100
+    ]);
+    return { headers, rows };
+  }
+
+  function getStockTable() {
+    const headers = ['Item Name', 'Category', 'Unit', 'Buy Price (Rs)', 'Sell Price (Rs)', 'Margin/Unit (Rs)', 'Stock Qty', 'Stock Value (Rs)', 'Alert Level'];
+    const rows = state.products.map(p => {
+      const cost = Number(p.cost || 0);
+      const price = Number(p.price || 0);
+      const stock = Number(p.stock || 0);
+      return [
+        p.name,
+        p.category === 'veg' ? 'Vegetable' : 'Grocery',
+        p.unit,
+        cost,
+        price,
+        Math.round((price - cost) * 100) / 100,
+        stock,
+        Math.round((stock * cost) * 100) / 100,
+        Number(p.min || 0)
+      ];
+    });
+    return { headers, rows };
+  }
+
+  function getSettlementTable() {
+    const salesTotal = state.sales.reduce((a, s) => a + Number(s.total || 0), 0);
+    const cogsTotal = state.sales.reduce((a, s) => a + Number(s.cost || 0), 0);
+    const expTotal = state.expenses.reduce((a, e) => a + Number(e.amount || 0), 0);
+    const purTotal = state.purchases.reduce((a, p) => a + Number(p.total || 0), 0);
+    const cashSales = state.sales.filter(s => s.mode === 'Cash').reduce((a, s) => a + Number(s.total || 0), 0);
+    const upiSales = state.sales.filter(s => s.mode === 'UPI' || s.mode === 'Card').reduce((a, s) => a + Number(s.total || 0), 0);
+    const pendingUdhaar = state.sales.filter(s => s.mode === 'Credit' && !s.settled).reduce((a, s) => a + Number(s.total || 0), 0);
+    const creditPur = state.purchases.filter(p => p.mode === 'Credit').reduce((a, p) => a + Number(p.total || 0), 0);
+
+    const headers = ['Settlement / Metric', 'Amount (Rs)', 'Notes'];
+    const rows = [
+      ['Total Sales', Math.round(salesTotal * 100) / 100, state.sales.length + ' bills'],
+      ['Cash Collected', Math.round(cashSales * 100) / 100, 'Cash mode sales'],
+      ['UPI / Card Collected', Math.round(upiSales * 100) / 100, 'Digital payments'],
+      ['Pending Customer Udhaar', Math.round(pendingUdhaar * 100) / 100, 'To collect'],
+      ['Cost of Goods Sold (COGS)', Math.round(cogsTotal * 100) / 100, 'Item purchase cost'],
+      ['Gross Profit', Math.round((salesTotal - cogsTotal) * 100) / 100, 'Sales minus COGS'],
+      ['Total Shop Expenses', Math.round(expTotal * 100) / 100, state.expenses.length + ' entries'],
+      ['Net Profit', Math.round((salesTotal - cogsTotal - expTotal) * 100) / 100, 'Gross minus Expenses'],
+      ['Total Purchases Recorded', Math.round(purTotal * 100) / 100, state.purchases.length + ' deliveries'],
+      ['Credit Purchases (Payable)', Math.round(creditPur * 100) / 100, 'To pay suppliers']
+    ];
+    return { headers, rows };
+  }
+
+  // Bills Export
+  document.getElementById('exportBillsPdfBtn').addEventListener('click', () => {
+    const t = getBillsTable();
+    if (exportPdfTable('grocery-bills-' + todayStr() + '.pdf', (state.storeName || 'Grocery Store') + ' — Bills Report', 'Date: ' + todayStr(), t.headers, t.rows)) {
+      showToast('Bills PDF exported');
+    }
+  });
+  document.getElementById('exportBillsXlsxBtn').addEventListener('click', () => {
+    const t = getBillsTable();
+    if (exportXlsxWorkbook('grocery-bills-' + todayStr() + '.xlsx', [{ name: 'Bills', headers: t.headers, rows: t.rows }])) {
+      showToast('Bills Excel (.xlsx) exported');
+    }
+  });
+
+  // Stock & Price Export
+  document.getElementById('exportStockCsvBtn').addEventListener('click', () => {
+    const t = getStockTable();
+    downloadCsv('grocery-stock-prices-' + todayStr() + '.csv', t.headers, t.rows);
+    showToast('Stock & Prices CSV exported');
+  });
+  document.getElementById('exportStockXlsxBtn').addEventListener('click', () => {
+    const t = getStockTable();
+    if (exportXlsxWorkbook('grocery-stock-prices-' + todayStr() + '.xlsx', [{ name: 'Stock Prices', headers: t.headers, rows: t.rows }])) {
+      showToast('Stock & Prices Excel exported');
+    }
+  });
+  document.getElementById('exportStockPdfBtn').addEventListener('click', () => {
+    const t = getStockTable();
+    if (exportPdfTable('grocery-stock-prices-' + todayStr() + '.pdf', (state.storeName || 'Grocery Store') + ' — Stock & Price List', 'Date: ' + todayStr(), t.headers, t.rows)) {
+      showToast('Stock & Prices PDF exported');
+    }
+  });
+
+  // Settlements & P&L Export (XLSX includes all sheets in one workbook!)
+  document.getElementById('exportSettleCsvBtn').addEventListener('click', () => {
+    const t = getSettlementTable();
+    downloadCsv('grocery-settlement-' + todayStr() + '.csv', t.headers, t.rows);
+    showToast('Settlement CSV exported');
+  });
+  document.getElementById('exportSettlePdfBtn').addEventListener('click', () => {
+    const t = getSettlementTable();
+    if (exportPdfTable('grocery-settlement-' + todayStr() + '.pdf', (state.storeName || 'Grocery Store') + ' — Settlement & P&L', 'Date: ' + todayStr(), t.headers, t.rows)) {
+      showToast('Settlement PDF exported');
+    }
+  });
+  document.getElementById('exportSettleXlsxBtn').addEventListener('click', () => {
+    const s = getSettlementTable();
+    const b = getBillsTable();
+    const st = getStockTable();
+    const purHeaders = ['Date', 'Product', 'Qty', 'Unit', 'Buy Price', 'Total', 'Supplier', 'Mode'];
+    const purRows = state.purchases.map(p => [p.date, p.name, p.qty, p.unit, p.unitCost, p.total, p.supplier || '', p.mode]);
+    const expHeaders = ['Date', 'Category', 'Amount', 'Mode', 'Note'];
+    const expRows = state.expenses.map(e => [e.date, e.category, e.amount, e.mode, e.note || '']);
+    if (exportXlsxWorkbook('grocery-full-report-' + todayStr() + '.xlsx', [
+      { name: 'Settlement & P&L', headers: s.headers, rows: s.rows },
+      { name: 'Bills', headers: b.headers, rows: b.rows },
+      { name: 'Stock Prices', headers: st.headers, rows: st.rows },
+      { name: 'Purchases', headers: purHeaders, rows: purRows },
+      { name: 'Expenses', headers: expHeaders, rows: expRows }
+    ])) {
+      showToast('Full Report Excel (.xlsx) exported');
+    }
+  });
+
+  // Import Bills (.csv / .xlsx / .xls)
+  function parseCsvRows(text) {
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (ch !== '\r') cell += ch;
+      }
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c || '').trim() !== ''));
+  }
+
+  function importBillMatrix(matrix) {
+    if (!matrix || matrix.length < 2) {
+      showToast('No bill rows found in file');
+      return;
+    }
+    const headers = matrix[0].map(h => String(h || '').toLowerCase().trim());
+    const idxDate = headers.findIndex(h => h.includes('date'));
+    const idxTime = headers.findIndex(h => h.includes('time'));
+    const idxMode = headers.findIndex(h => h.includes('mode') || h.includes('payment'));
+    const idxCust = headers.findIndex(h => h.includes('customer'));
+    const idxStatus = headers.findIndex(h => h.includes('status'));
+    const idxItems = headers.findIndex(h => h.includes('item'));
+    const idxTotal = headers.findIndex(h => h.includes('total'));
+    const idxCost = headers.findIndex(h => h.includes('cost'));
+
+    let added = 0;
+    for (let i = 1; i < matrix.length; i++) {
+      const r = matrix[i];
+      const total = Number(String(idxTotal >= 0 ? r[idxTotal] : 0).replace(/[^0-9.\-]/g, '')) || 0;
+      if (total <= 0) continue;
+      const cost = idxCost >= 0 ? (Number(String(r[idxCost]).replace(/[^0-9.\-]/g, '')) || 0) : Math.round(total * 0.85 * 100) / 100;
+      const modeRaw = String(idxMode >= 0 ? r[idxMode] : 'Cash').trim();
+      const mode = /upi/i.test(modeRaw) ? 'UPI' : (/card/i.test(modeRaw) ? 'Card' : (/credit|udhaar/i.test(modeRaw) ? 'Credit' : 'Cash'));
+      const statusRaw = String(idxStatus >= 0 ? r[idxStatus] : '').trim();
+      const settled = /pending/i.test(statusRaw) ? false : (mode !== 'Credit');
+      const itemsText = String(idxItems >= 0 ? r[idxItems] : 'Imported Bill').trim();
+      const dateStr = (idxDate >= 0 && r[idxDate]) ? String(r[idxDate]).trim().slice(0, 10) : todayStr();
+
+      state.sales.push({
+        id: uid(),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : todayStr(),
+        time: idxTime >= 0 ? String(r[idxTime] || '').trim() : '',
+        mode,
+        customer: idxCust >= 0 ? String(r[idxCust] || '').trim() : '',
+        settled,
+        total,
+        cost,
+        items: [{ productId: '', name: itemsText || 'Imported Bill', unit: 'pcs', qty: 1, price: total, cost }]
+      });
+      added++;
+    }
+    if (!added) {
+      showToast('Could not read valid bill totals');
+      return;
+    }
+    saveState();
+    renderAll();
+    showToast('Imported ' + added + ' bills successfully!');
+  }
+
+  document.getElementById('importBillsInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const isExcel = /\.xlsx?$/i.test(file.name);
+    if (isExcel) {
+      if (typeof window.XLSX === 'undefined') {
+        showToast('Excel import needs internet once. Use .CSV offline!');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
+          importBillMatrix(matrix);
+        } catch (err) {
+          showToast('Could not read Excel file');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const txt = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          importBillMatrix(parseCsvRows(txt));
+        } catch (err) {
+          showToast('Could not read CSV file');
+        }
+      };
+      reader.readAsText(file);
+    }
+    e.target.value = '';
+  });
+
+  ensureVegData();
   setupHomeScreenApp();
+  applyLanguage();
   renderAll();
+  renderVegBoard();
 })();
 </script>
 </body>
