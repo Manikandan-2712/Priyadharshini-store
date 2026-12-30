@@ -1027,6 +1027,27 @@
         <div id="udhaarList"></div>
       </div>
 
+      <div class="card" style="border:1.5px solid #99f6e4;background:#f0fdfa;">
+        <div class="card-title">
+          <span>Staff Real-Time Sync (Free)</span>
+          <span class="badge badge-low" id="syncStatusBadge">Local Only</span>
+        </div>
+        <p class="text-muted" style="margin:0 0 8px;">Paste your free <strong>Firebase Realtime Database URL</strong> so every bill, stock edit, purchase &amp; expense syncs live across your phone and staff phones.</p>
+        <div class="field" style="margin-bottom:8px;">
+          <label class="field-label" for="syncDbUrlInput">Firebase Database URL</label>
+          <input type="url" id="syncDbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com">
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <label class="field-label" for="syncRoomInput">Store Code / PIN (same on all staff phones)</label>
+          <input type="text" id="syncRoomInput" placeholder="e.g. priya9092">
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-primary btn-sm" id="connectSyncBtn">Enable Live Sync</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="pullSyncNowBtn">Sync Now</button>
+        </div>
+        <div class="text-muted" id="syncInfoLine" style="margin-top:6px;font-size:11px;"></div>
+      </div>
+
       <div class="card">
         <div class="card-title"><span>Store Name &amp; Free Backup</span></div>
         <div class="field">
@@ -1430,10 +1451,130 @@
   let stockFilter = 'all';
   let pnlRange = 'today';
 
+  let syncPushTimer = null;
+  let syncEventSource = null;
+  let applyingRemoteSync = false;
+
+  function getSyncConfig() {
+    try {
+      const raw = localStorage.getItem('priya_sync_cfg_v1');
+      return raw ? JSON.parse(raw) : { url: '', room: '' };
+    } catch (e) { return { url: '', room: '' }; }
+  }
+
+  function saveSyncConfig(cfg) {
+    try { localStorage.setItem('priya_sync_cfg_v1', JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function getSyncEndpoint(cfg) {
+    if (!cfg || !cfg.url || !cfg.room) return '';
+    const base = String(cfg.url).trim().replace(/\/+$/, '');
+    const room = String(cfg.room).trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!base.startsWith('https://') || !room) return '';
+    return base + '/stores/' + room + '.json';
+  }
+
+  function setSyncBadge(text, cls) {
+    const b = document.getElementById('syncStatusBadge');
+    if (b) { b.textContent = text; b.className = 'badge ' + cls; }
+  }
+
+  function pushStateToCloud() {
+    const cfg = getSyncConfig();
+    const ep = getSyncEndpoint(cfg);
+    if (!ep || applyingRemoteSync) return;
+    state._updatedAt = Date.now();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    fetch(ep, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    }).then(r => {
+      if (r.ok) {
+        setSyncBadge('Live Sync ON', 'badge-ok');
+        const info = document.getElementById('syncInfoLine');
+        if (info) info.textContent = 'Last synced: ' + nowTimeHHMMSS();
+      } else {
+        setSyncBadge('Sync Error', 'badge-out');
+      }
+    }).catch(() => {
+      setSyncBadge('Offline (Queued)', 'badge-low');
+    });
+  }
+
+  function scheduleCloudPush() {
+    if (applyingRemoteSync) return;
+    const ep = getSyncEndpoint(getSyncConfig());
+    if (!ep) return;
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(pushStateToCloud, 350);
+  }
+
+  function applyRemoteState(remoteData) {
+    if (!remoteData || typeof remoteData !== 'object' || !Array.isArray(remoteData.products)) return;
+    const localTs = Number(state._updatedAt || 0);
+    const remoteTs = Number(remoteData._updatedAt || 0);
+    if (remoteTs <= localTs) return;
+    applyingRemoteSync = true;
+    state = remoteData;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    renderAll();
+    if (typeof renderVegBoard === 'function') renderVegBoard();
+    if (typeof applyLanguage === 'function') applyLanguage();
+    applyingRemoteSync = false;
+    const info = document.getElementById('syncInfoLine');
+    if (info) info.textContent = 'Updated live from staff: ' + nowTimeHHMMSS();
+  }
+
+  async function pullStateFromCloud(forcePushIfEmpty) {
+    const cfg = getSyncConfig();
+    const ep = getSyncEndpoint(cfg);
+    if (!ep) { setSyncBadge('Local Only', 'badge-low'); return; }
+    try {
+      const r = await fetch(ep);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      if (data && Array.isArray(data.products)) {
+        const remoteTs = Number(data._updatedAt || 0);
+        const localTs = Number(state._updatedAt || 0);
+        if (remoteTs >= localTs) applyRemoteState(data);
+        else pushStateToCloud();
+        setSyncBadge('Live Sync ON', 'badge-ok');
+      } else if (forcePushIfEmpty) {
+        pushStateToCloud();
+      }
+    } catch (e) {
+      setSyncBadge('Offline / Check URL', 'badge-out');
+    }
+  }
+
+  function startRealtimeListener() {
+    if (syncEventSource) {
+      try { syncEventSource.close(); } catch (e) {}
+      syncEventSource = null;
+    }
+    const cfg = getSyncConfig();
+    const ep = getSyncEndpoint(cfg);
+    if (!ep) return;
+    try {
+      syncEventSource = new EventSource(ep);
+      syncEventSource.addEventListener('put', ev => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.path === '/' && msg.data) applyRemoteState(msg.data);
+        } catch (e) {}
+      });
+      syncEventSource.onopen = () => setSyncBadge('Live Sync ON', 'badge-ok');
+      syncEventSource.onerror = () => setSyncBadge('Reconnecting...', 'badge-low');
+    } catch (e) {}
+  }
+
   function saveState() {
+    if (!applyingRemoteSync) state._updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    scheduleCloudPush();
   }
 
   function showToast(msg) {
@@ -4323,6 +4464,41 @@
   saveState();
   ensureVegData();
   dedupeProducts(false);
+  // Initialize Staff Real-Time Sync UI
+  (function initSyncUi() {
+    const cfg = getSyncConfig();
+    const urlInp = document.getElementById('syncDbUrlInput');
+    const roomInp = document.getElementById('syncRoomInput');
+    if (urlInp) urlInp.value = cfg.url || '';
+    if (roomInp) roomInp.value = cfg.room || '';
+
+    document.getElementById('connectSyncBtn').addEventListener('click', async () => {
+      const url = (urlInp.value || '').trim().replace(/\/+$/, '');
+      const room = (roomInp.value || '').trim();
+      if (!url.startsWith('https://') || !room) {
+        showToast('Enter a valid https:// Firebase URL and Store Code');
+        return;
+      }
+      saveSyncConfig({ url, room });
+      setSyncBadge('Connecting...', 'badge-low');
+      await pullStateFromCloud(true);
+      startRealtimeListener();
+      showToast('Live sync connected! Share this link + code with staff.');
+    });
+
+    document.getElementById('pullSyncNowBtn').addEventListener('click', async () => {
+      const ep = getSyncEndpoint(getSyncConfig());
+      if (!ep) { showToast('Set Firebase URL & Store Code first'); return; }
+      await pullStateFromCloud(true);
+      showToast('Synced with team cloud');
+    });
+
+    if (getSyncEndpoint(cfg)) {
+      pullStateFromCloud(false);
+      startRealtimeListener();
+    }
+  })();
+
   setupHomeScreenApp();
   applyLanguage();
   renderAll();
