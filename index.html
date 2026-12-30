@@ -1032,10 +1032,10 @@
           <span>Staff Real-Time Sync (Free)</span>
           <span class="badge badge-low" id="syncStatusBadge">Local Only</span>
         </div>
-        <p class="text-muted" style="margin:0 0 8px;">Paste your free <strong>Firebase Realtime Database URL</strong> so every bill, stock edit, purchase &amp; expense syncs live across your phone and staff phones.</p>
+        <p class="text-muted" style="margin:0 0 8px;">Paste your free <strong>Google Sheets Apps Script URL</strong> (recommended) or Firebase URL so every bill, stock edit, purchase &amp; expense syncs across all staff phones.</p>
         <div class="field" style="margin-bottom:8px;">
-          <label class="field-label" for="syncDbUrlInput">Firebase Database URL</label>
-          <input type="url" id="syncDbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com">
+          <label class="field-label" for="syncDbUrlInput">Google Sheets Web App URL (or Firebase URL)</label>
+          <input type="url" id="syncDbUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
         </div>
         <div class="field" style="margin-bottom:8px;">
           <label class="field-label" for="syncRoomInput">Store Code / PIN (same on all staff phones)</label>
@@ -1466,11 +1466,18 @@
     try { localStorage.setItem('priya_sync_cfg_v1', JSON.stringify(cfg)); } catch (e) {}
   }
 
+  function isSheetsUrl(url) {
+    return /script\.google\.com\/macros/i.test(String(url || ''));
+  }
+
   function getSyncEndpoint(cfg) {
     if (!cfg || !cfg.url || !cfg.room) return '';
     const base = String(cfg.url).trim().replace(/\/+$/, '');
     const room = String(cfg.room).trim().replace(/[^a-zA-Z0-9_-]/g, '');
     if (!base.startsWith('https://') || !room) return '';
+    if (isSheetsUrl(base)) {
+      return base + (base.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(room);
+    }
     return base + '/stores/' + room + '.json';
   }
 
@@ -1485,11 +1492,19 @@
     if (!ep || applyingRemoteSync) return;
     state._updatedAt = Date.now();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    fetch(ep, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state)
-    }).then(r => {
+    const sheetsMode = isSheetsUrl(cfg.url);
+    const req = sheetsMode
+      ? fetch(cfg.url.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: String(cfg.room).trim(), state })
+        })
+      : fetch(ep, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+    req.then(r => {
       if (r.ok) {
         setSyncBadge('Live Sync ON', 'badge-ok');
         const info = document.getElementById('syncInfoLine');
@@ -1548,14 +1563,30 @@
     }
   }
 
+  let syncPollTimer = null;
+
   function startRealtimeListener() {
     if (syncEventSource) {
       try { syncEventSource.close(); } catch (e) {}
       syncEventSource = null;
     }
+    if (syncPollTimer) {
+      clearInterval(syncPollTimer);
+      syncPollTimer = null;
+    }
     const cfg = getSyncConfig();
     const ep = getSyncEndpoint(cfg);
     if (!ep) return;
+
+    if (isSheetsUrl(cfg.url)) {
+      // Google Sheets polling every 8 seconds while tab is visible
+      setSyncBadge('Sheets Sync ON', 'badge-ok');
+      syncPollTimer = setInterval(() => {
+        if (!document.hidden) pullStateFromCloud(false);
+      }, 8000);
+      return;
+    }
+
     try {
       syncEventSource = new EventSource(ep);
       syncEventSource.addEventListener('put', ev => {
