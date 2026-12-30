@@ -1041,10 +1041,14 @@
           <label class="field-label" for="syncRoomInput">Store Code / PIN (same on all staff phones)</label>
           <input type="text" id="syncRoomInput" placeholder="e.g. priya9092">
         </div>
-        <div class="grid-3">
+        <div class="grid-3" style="margin-bottom:6px;">
           <button type="button" class="btn btn-primary btn-sm" id="connectSyncBtn">Connect</button>
           <button type="button" class="btn btn-secondary btn-sm" id="pullSyncNowBtn">Sync Now</button>
           <button type="button" class="btn btn-danger btn-sm" id="disconnectSyncBtn">Clear</button>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline btn-sm" id="forcePushCloudBtn">Upload My Data (Owner)</button>
+          <button type="button" class="btn btn-accent btn-sm" id="forcePullCloudBtn">Download Same Data (Staff)</button>
         </div>
         <div class="text-muted" id="syncInfoLine" style="margin-top:6px;font-size:11px;"></div>
       </div>
@@ -1392,6 +1396,7 @@
   function getSampleState() {
     const t = todayStr();
     return {
+      _updatedAt: 0,
       storeName: 'Priyadharshini store',
       whatsapp: '+91 9092791347',
       address: 'கடை எண் 18/1, விநாயகர் நகர், NGO காலனி, பெருமாள்புரம், திருநெல்வேலி-7',
@@ -1567,11 +1572,11 @@
     syncPushTimer = setTimeout(pushStateToCloud, 600);
   }
 
-  function applyRemoteState(remoteData) {
+  function applyRemoteState(remoteData, force) {
     if (!remoteData || typeof remoteData !== 'object' || !Array.isArray(remoteData.products)) return;
     const localTs = Number(state._updatedAt || 0);
     const remoteTs = Number(remoteData._updatedAt || 0);
-    if (remoteTs <= localTs) return;
+    if (!force && remoteTs <= localTs) return;
     applyingRemoteSync = true;
     state = remoteData;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -1583,7 +1588,7 @@
     if (info) info.textContent = 'Updated live from staff: ' + nowTimeHHMMSS();
   }
 
-  async function pullStateFromCloud(forcePushIfEmpty) {
+  async function pullStateFromCloud(forcePushIfEmpty, forcePull) {
     const cfg = getSyncConfig();
     const ep = getSyncEndpoint(cfg);
     if (!ep) { setSyncBadge('Local Only', 'badge-low'); return; }
@@ -1622,7 +1627,7 @@
       if (data && Array.isArray(data.products)) {
         const remoteTs = Number(data._updatedAt || 0);
         const localTs = Number(state._updatedAt || 0);
-        if (remoteTs >= localTs) applyRemoteState(data);
+        if (forcePull || localTs === 0 || remoteTs >= localTs) applyRemoteState(data, !!forcePull || localTs === 0);
         else pushStateToCloud();
         setSyncBadge(sheetsMode ? 'Sheets Sync ON' : 'Live Sync ON', 'badge-ok', 'Last checked: ' + nowTimeHHMMSS());
       } else if (forcePushIfEmpty) {
@@ -3300,7 +3305,7 @@
         });
       }
     });
-    saveState();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
 
   function renderVegBoard() {
@@ -4582,7 +4587,7 @@
   if (!state.storeName || state.storeName === 'My Grocery Store') state.storeName = 'Priyadharshini store';
   if (!state.whatsapp) state.whatsapp = '+91 9092791347';
   if (!state.address) state.address = 'கடை எண் 18/1, விநாயகர் நகர், NGO காலனி, பெருமாள்புரம், திருநெல்வேலி-7';
-  saveState();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   ensureVegData();
   dedupeProducts(false);
   // Initialize Staff Real-Time Sync UI
@@ -4627,6 +4632,21 @@
       roomInp.value = '';
       setSyncBadge('Local Only', 'badge-low', 'Sync cleared. All store data stays safely on this phone.');
       showToast('Sync cleared (Local Only mode)');
+    });
+
+    document.getElementById('forcePushCloudBtn').addEventListener('click', () => {
+      const ep = getSyncEndpoint(getSyncConfig());
+      if (!ep) { showToast('Tap Connect first with your URL & Store Code'); return; }
+      pushStateToCloud();
+      showToast('Uploaded your master store data to cloud!');
+    });
+
+    document.getElementById('forcePullCloudBtn').addEventListener('click', async () => {
+      const ep = getSyncEndpoint(getSyncConfig());
+      if (!ep) { showToast('Tap Connect first with your URL & Store Code'); return; }
+      syncInFlight = false;
+      await pullStateFromCloud(false, true);
+      showToast('Downloaded exact same store data from cloud!');
     });
 
     document.getElementById('pullSyncNowBtn').addEventListener('click', async () => {
