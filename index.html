@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="My Grocery">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f766e'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 78l14-36h92l14 36'/%3E%3Cpath d='M44 78v66a14 14 0 0 0 14 14h76a14 14 0 0 0 14-14V78'/%3E%3Cpath d='M78 158v-42a10 10 0 0 1 10-10h16a10 10 0 0 1 10 10v42'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="appleTouchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f766e'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 78l14-36h92l14 36'/%3E%3Cpath d='M44 78v66a14 14 0 0 0 14 14h76a14 14 0 0 0 14-14V78'/%3E%3Cpath d='M78 158v-42a10 10 0 0 1 10-10h16a10 10 0 0 1 10 10v42'/%3E%3C/g%3E%3C/svg%3E">
-<title>My Grocery Manager — Free Store App</title>
+<title>Priyadharshini store — Grocery App</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
@@ -644,7 +644,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg>
       </div>
       <div>
-        <h1 id="storeTitle">My Grocery Store</h1>
+        <h1 id="storeTitle">Priyadharshini store</h1>
         <span id="todayLabel">Today</span>
       </div>
     </div>
@@ -796,13 +796,28 @@
       <div class="pill-group" id="stockFilters">
         <button class="pill active" data-filter="all">All</button>
         <button class="pill" data-filter="veg">Vegetables</button>
+        <button class="pill" data-filter="noprice" id="noPricePill">Set Sell Price</button>
         <button class="pill" data-filter="low">Low Stock</button>
         <button class="pill" data-filter="out">Out of Stock</button>
+      </div>
+      <div class="card" style="padding:10px 12px;background:#f8fafc;">
+        <div style="font-size:12px;font-weight:700;color:var(--primary-dark);margin-bottom:6px;">Excel Stock Management (.xlsx / .csv)</div>
+        <div class="grid-3">
+          <button type="button" class="btn btn-outline btn-sm" id="stockTabExportXlsxBtn">Export .XLSX</button>
+          <label class="btn btn-primary btn-sm" style="margin:0;cursor:pointer;">
+            Import Stock
+            <input type="file" id="importStockInput" accept=".xlsx,.xls,.csv" style="display:none;">
+          </label>
+          <button type="button" class="btn btn-secondary btn-sm" id="downloadStockTemplateBtn">Template</button>
+        </div>
       </div>
       <div class="card">
         <div class="card-title">
           <span>Stock Inventory</span>
-          <span class="text-muted" id="stockValueLabel">Value: ₹0</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="text-muted" id="stockValueLabel">Value: ₹0</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="cleanDupesBtn" style="min-height:26px;padding:3px 7px;font-size:10px;">Clean</button>
+          </div>
         </div>
         <div id="stockList"></div>
       </div>
@@ -1016,8 +1031,12 @@
         <div class="card-title"><span>Store Name &amp; Free Backup</span></div>
         <div class="field">
           <label class="field-label" for="storeNameInput">Your Store Name</label>
+          <input type="text" id="storeNameInput" placeholder="Priyadharshini store">
+        </div>
+        <div class="field">
+          <label class="field-label" for="storeWhatsappInput">WhatsApp Number (printed on bills)</label>
           <div class="row">
-            <input type="text" id="storeNameInput" placeholder="e.g. Lakshmi Stores">
+            <input type="text" id="storeWhatsappInput" placeholder="+91 9092791347">
             <button class="btn btn-secondary shrink" id="saveStoreNameBtn" type="button">Save</button>
           </div>
         </div>
@@ -1101,6 +1120,13 @@
       <input type="hidden" id="prodId">
       <div class="scan-box" style="padding:10px;margin-bottom:10px;">
         <div style="font-size:12px;font-weight:700;color:var(--primary-dark);margin-bottom:6px;">Capture Product Packet to Auto-Fill Name</div>
+        <div class="field" style="margin-bottom:6px;">
+          <select id="prodOcrLang" style="padding:6px 8px;font-size:12px;">
+            <option value="eng">English Label (Most Accurate)</option>
+            <option value="tam">தமிழ் Label (Tamil Only)</option>
+            <option value="eng+tam">English + தமிழ் (Mixed)</option>
+          </select>
+        </div>
         <div class="grid-2" style="margin-bottom:6px;">
           <button type="button" class="btn btn-primary btn-sm" id="openProdLiveCamBtn">Open Live Camera</button>
           <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;">
@@ -1130,7 +1156,7 @@
       </div>
       <div class="field">
         <label class="field-label" for="prodName">Item Name</label>
-        <div class="row"><input type="text" id="prodName" placeholder="e.g. Ponni Rice" required><button type="button" class="mic-btn shrink" data-mic-target="prodName" aria-label="Speak product name" title="Speak product name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
+        <div class="row"><input type="text" id="prodName" list="commonProductsList" placeholder="e.g. Ponni Rice" required><button type="button" class="mic-btn shrink" data-mic-target="prodName" aria-label="Speak product name" title="Speak product name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -1138,6 +1164,7 @@
           <select id="prodUnit">
             <option value="pcs">pcs</option>
             <option value="kg">kg</option>
+            <option value="g">g (gram)</option>
             <option value="L">L</option>
             <option value="pkt">pkt</option>
             <option value="dozen">dozen</option>
@@ -1209,6 +1236,64 @@
   </div>
 </div>
 
+<datalist id="commonProductsList">
+  <option value="Ponni Rice (பொன்னி அரிசி)"></option>
+  <option value="Idli Rice (இட்லி அரிசி)"></option>
+  <option value="Basmati Rice (பாஸ்மதி அரிசி)"></option>
+  <option value="Toor Dal (துவரம் பருப்பு)"></option>
+  <option value="Moong Dal (பாசிப்பருப்பு)"></option>
+  <option value="Urad Dal (உளுத்தம் பருப்பு)"></option>
+  <option value="Chana Dal (கடலைப்பருப்பு)"></option>
+  <option value="Sugar (சர்க்கரை)"></option>
+  <option value="Jaggery (வெல்லம்)"></option>
+  <option value="Crystal Salt (கல் உப்பு)"></option>
+  <option value="Tata Salt (உப்பு)"></option>
+  <option value="Sunflower Oil (சூரியகாந்தி எண்ணெய்)"></option>
+  <option value="Gingelly Oil (நல்லெண்ணெய்)"></option>
+  <option value="Groundnut Oil (கடலை எண்ணெய்)"></option>
+  <option value="Coconut Oil (தேங்காய் எண்ணெய்)"></option>
+  <option value="Wheat Atta (கோதுமை மாவு)"></option>
+  <option value="Maida (மைதா)"></option>
+  <option value="Rava (ரவை)"></option>
+  <option value="Tamarind (புளி)"></option>
+  <option value="Mustard Seeds (கடுகு)"></option>
+  <option value="Cumin Seeds (சீரகம்)"></option>
+  <option value="Pepper (மிளகு)"></option>
+  <option value="Turmeric Powder (மஞ்சள் தூள்)"></option>
+  <option value="Chilli Powder (மிளகாய் தூள்)"></option>
+  <option value="Coriander Powder (மல்லி தூள்)"></option>
+  <option value="Sambar Powder (சாம்பார் பொடி)"></option>
+  <option value="Tea Powder (தேநீர் தூள்)"></option>
+  <option value="Coffee Powder (காபி தூள்)"></option>
+  <option value="Milk Packet (பால்)"></option>
+  <option value="Curd (தயிர்)"></option>
+  <option value="Eggs (முட்டை)"></option>
+  <option value="Ghee (நெய்)"></option>
+  <option value="Dishwash Bar (பாத்திர சோப்பு)"></option>
+  <option value="Detergent Powder (துவைக்கும் தூள்)"></option>
+  <option value="Bath Soap (குளியல் சோப்பு)"></option>
+  <option value="Toothpaste (பற்பசை)"></option>
+  <option value="Shampoo (ஷாம்பூ)"></option>
+  <option value="Biscuit Packet (பிஸ்கட்)"></option>
+  <option value="Noodles (நூடுல்ஸ்)"></option>
+</datalist>
+<!-- Sales Bill JPG Preview Modal -->
+<div class="modal-backdrop" id="billJpgModal">
+  <div class="modal">
+    <div class="card-title">
+      <span>Sales Bill Receipt (JPG)</span>
+      <button class="btn btn-secondary btn-sm" id="closeBillJpgModal" type="button">Close</button>
+    </div>
+    <div style="text-align:center;background:#e2e8f0;padding:10px;border-radius:12px;margin-bottom:10px;max-height:58vh;overflow:auto;">
+      <img id="billJpgPreview" alt="Sales Bill JPG" style="max-width:100%;height:auto;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,0.12);">
+    </div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" id="downloadBillJpgBtn">Download JPG</button>
+      <button type="button" class="btn btn-accent" id="shareBillJpgBtn">Share / WhatsApp</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1221,6 +1306,38 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return y + '-' + m + '-' + day;
+  }
+
+  function formatDateDDMMYYYY(iso) {
+    if (!iso) {
+      const d = new Date();
+      return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    }
+    const p = String(iso).split('-');
+    if (p.length === 3 && p[0].length === 4) return p[2].padStart(2, '0') + '/' + p[1].padStart(2, '0') + '/' + p[0];
+    return iso;
+  }
+
+  function nowTimeHHMMSS() {
+    const d = new Date();
+    let h = d.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0') + ' ' + ampm;
+  }
+
+  function formatTime12Hr(str) {
+    if (!str) return nowTimeHHMMSS();
+    if (/am|pm/i.test(str)) return str;
+    const parts = String(str).trim().split(':');
+    if (parts.length < 2) return str;
+    let h = parseInt(parts[0], 10);
+    if (isNaN(h)) return str;
+    const m = String(parts[1] || '00').padStart(2, '0');
+    const s = String(parts[2] || '00').padStart(2, '0');
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return String(h).padStart(2, '0') + ':' + m + ':' + s + ' ' + ampm;
   }
 
   function formatDateDisplay(iso) {
@@ -1249,7 +1366,8 @@
   function getSampleState() {
     const t = todayStr();
     return {
-      storeName: 'My Grocery Store',
+      storeName: 'Priyadharshini store',
+      whatsapp: '+91 9092791347',
       openingFloat: 1000,
       countedCash: '',
       products: [
@@ -1375,9 +1493,8 @@
 
   // Render Dashboard
   function renderToday() {
-    document.getElementById('storeTitle').textContent = state.storeName || 'My Grocery Store';
-    const d = new Date();
-    document.getElementById('todayLabel').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    document.getElementById('storeTitle').textContent = state.storeName || 'Priyadharshini store';
+    document.getElementById('todayLabel').textContent = formatDateDDMMYYYY(todayStr()) + ' • ' + nowTimeHHMMSS();
 
     const tSales = state.sales.filter(s => inRange(s.date, 'today'));
     const tPurchases = state.purchases.filter(p => inRange(p.date, 'today'));
@@ -1443,8 +1560,14 @@
     } else {
       rsEl.innerHTML = tSales.slice().reverse().slice(0, 8).map(s => {
         const itemSummary = s.items.map(i => fmtQty(i.qty) + ' ' + i.name).join(', ');
-        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(itemSummary) + '</div><div class="item-meta">' + esc(s.time || '') + ' &bull; ' + esc(s.mode) + (s.customer ? ' (' + esc(s.customer) + ')' : '') + '</div></div><div class="item-right"><strong>' + fmt(s.total) + '</strong></div></div>';
+        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(itemSummary) + '</div><div class="item-meta">' + esc(formatTime12Hr(s.time)) + ' &bull; ' + esc(s.mode) + (s.customer ? ' (' + esc(s.customer) + ')' : '') + '</div></div><div class="item-right" style="display:flex;align-items:center;gap:6px;"><strong>' + fmt(s.total) + '</strong><button type="button" class="btn btn-outline btn-sm" data-jpg-sale="' + esc(s.id) + '" style="min-height:28px;padding:3px 8px;font-size:11px;">JPG</button></div></div>';
       }).join('');
+      rsEl.querySelectorAll('[data-jpg-sale]').forEach(b => {
+        b.addEventListener('click', () => {
+          const sale = state.sales.find(x => x.id === b.dataset.jpgSale);
+          if (sale) openBillJpgModal(sale);
+        });
+      });
     }
   }
 
@@ -1532,6 +1655,12 @@
   function addToCart(productId) {
     const p = state.products.find(x => x.id === productId);
     if (!p) return;
+    if (Number(p.price || 0) <= 0) {
+      showToast('Set selling price for "' + p.name + '" first');
+      openProductModal(p.id);
+      setTimeout(() => { const pr = document.getElementById('prodPrice'); if (pr) pr.focus(); }, 100);
+      return;
+    }
     const existing = cart.find(i => i.productId === productId);
     if (existing) {
       existing.qty = Math.round((existing.qty + 1) * 100) / 100;
@@ -1564,7 +1693,7 @@
     const total = cart.reduce((a, i) => a + i.qty * i.price, 0);
     const cost = cart.reduce((a, i) => a + i.qty * i.cost, 0);
     const now = new Date();
-    const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const timeStr = nowTimeHHMMSS();
 
     // Deduct stock
     cart.forEach(item => {
@@ -1587,8 +1716,10 @@
     cart = [];
     document.getElementById('creditCustomer').value = '';
     saveState();
+    const createdSale = state.sales[state.sales.length - 1];
     showToast('Bill saved: ' + fmt(total) + ' (' + mode + ')');
     renderAll();
+    if (createdSale) openBillJpgModal(createdSale);
   });
 
   // Render Stock
@@ -1598,7 +1729,11 @@
     document.getElementById('stockValueLabel').textContent = 'Stock Cost: ' + fmt(totalStockVal);
 
     let list = state.products.filter(p => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q)));
+    const noPriceCount = state.products.filter(p => Number(p.price || 0) <= 0).length;
+    const npPill = document.getElementById('noPricePill');
+    if (npPill) npPill.textContent = noPriceCount > 0 ? ('Set Sell Price (' + noPriceCount + ')') : 'Set Sell Price';
     if (stockFilter === 'veg') list = list.filter(p => p.category === 'veg');
+    if (stockFilter === 'noprice') list = list.filter(p => Number(p.price || 0) <= 0);
     if (stockFilter === 'low') list = list.filter(p => Number(p.stock) > 0 && Number(p.stock) <= Number(p.min));
     if (stockFilter === 'out') list = list.filter(p => Number(p.stock) <= 0);
 
@@ -1608,14 +1743,21 @@
       return;
     }
     el.innerHTML = list.map(p => {
+      const needsPrice = Number(p.price || 0) <= 0;
       const margin = Number(p.price) - Number(p.cost);
-      const badge = Number(p.stock) <= 0
-        ? '<span class="badge badge-out">OUT</span>'
-        : (Number(p.stock) <= Number(p.min) ? '<span class="badge badge-low">LOW</span>' : '<span class="badge badge-ok">OK</span>');
+      const badge = needsPrice
+        ? '<span class="badge badge-low">SET PRICE</span>'
+        : (Number(p.stock) <= 0
+          ? '<span class="badge badge-out">OUT</span>'
+          : (Number(p.stock) <= Number(p.min) ? '<span class="badge badge-low">LOW</span>' : '<span class="badge badge-ok">OK</span>'));
+      const quickPriceHtml = needsPrice
+        ? '<div class="row" style="margin-top:6px;max-width:210px;"><input type="number" step="any" min="0" placeholder="Sell ₹" data-quick-price-inp="' + esc(p.id) + '" style="padding:5px 8px;font-size:13px;"><button type="button" class="btn btn-accent btn-sm shrink" data-quick-price-save="' + esc(p.id) + '" style="min-height:32px;padding:4px 10px;">Save</button></div>'
+        : '';
       return '<div class="list-item">' +
         '<div class="item-info">' +
           '<div class="item-name">' + esc(p.name) + ' ' + badge + '</div>' +
-          '<div class="item-meta">Buy ' + fmt(p.cost) + ' &bull; Sell ' + fmt(p.price) + ' &bull; Profit ' + fmt(margin) + '/' + esc(p.unit) + '</div>' +
+          '<div class="item-meta">Buy ' + fmt(p.cost) + ' &bull; ' + (needsPrice ? '<span style="color:#b45309;font-weight:700;">Sell price not set</span>' : 'Sell ' + fmt(p.price) + ' &bull; Profit ' + fmt(margin) + '/' + esc(p.unit)) + '</div>' +
+          quickPriceHtml +
         '</div>' +
         '<div class="item-right" style="display:flex;align-items:center;gap:6px;">' +
           '<div style="text-align:right;margin-right:4px;"><strong>' + fmtQty(p.stock) + '</strong> <span class="text-muted">' + esc(p.unit) + '</span></div>' +
@@ -1624,6 +1766,19 @@
       '</div>';
     }).join('');
     el.querySelectorAll('[data-edit-prod]').forEach(b => b.addEventListener('click', () => openProductModal(b.dataset.editProd)));
+    el.querySelectorAll('[data-quick-price-save]').forEach(b => b.addEventListener('click', () => {
+      const pid = b.dataset.quickPriceSave;
+      const inp = el.querySelector('[data-quick-price-inp="' + pid + '"]');
+      const val = Number(inp && inp.value);
+      if (!val || val <= 0) { showToast('Enter a valid selling price'); return; }
+      const p = state.products.find(x => x.id === pid);
+      if (p) {
+        p.price = Math.round(val * 100) / 100;
+        saveState();
+        showToast('Saved ' + p.name + ' sell price: ' + fmt(p.price));
+        renderAll();
+      }
+    }));
   }
 
   document.getElementById('stockSearch').addEventListener('input', renderStock);
@@ -1690,8 +1845,22 @@
       if (p) Object.assign(p, data);
       showToast('Updated ' + data.name);
     } else {
-      state.products.push({ id: uid(), ...data });
-      showToast('Added ' + data.name);
+      const nKey = normName(data.name);
+      const bc = (data.barcode || '').trim();
+      const dup = state.products.find(x =>
+        (bc && x.barcode && x.barcode.trim() === bc) ||
+        (nKey && normName(x.name) === nKey)
+      );
+      if (dup) {
+        dup.stock = Math.round((Number(dup.stock || 0) + Number(data.stock || 0)) * 100) / 100;
+        if (data.cost > 0) dup.cost = data.cost;
+        if (data.price > 0) dup.price = data.price;
+        if (bc) dup.barcode = bc;
+        showToast('Merged with existing "' + dup.name + '" (no duplicate created)');
+      } else {
+        state.products.push({ id: uid(), ...data });
+        showToast('Added ' + data.name);
+      }
     }
     saveState();
     closeProductModal();
@@ -1860,7 +2029,8 @@
       }));
     }
 
-    document.getElementById('storeNameInput').value = state.storeName || '';
+    document.getElementById('storeNameInput').value = state.storeName || 'Priyadharshini store';
+    const waInp = document.getElementById('storeWhatsappInput'); if (waInp) waInp.value = state.whatsapp || '+91 9092791347';
   }
 
   document.querySelectorAll('#pnlRange .pill').forEach(btn => {
@@ -1873,10 +2043,12 @@
 
   document.getElementById('saveStoreNameBtn').addEventListener('click', () => {
     const val = document.getElementById('storeNameInput').value.trim();
-    state.storeName = val || 'My Grocery Store';
+    const waVal = (document.getElementById('storeWhatsappInput') ? document.getElementById('storeWhatsappInput').value.trim() : '');
+    state.storeName = val || 'Priyadharshini store';
+    state.whatsapp = waVal || '+91 9092791347';
     saveState();
     renderToday();
-    showToast('Store name updated');
+    showToast('Store details updated');
   });
 
   // Exports & Backup
@@ -2043,8 +2215,8 @@
       if (appleLink) appleLink.setAttribute('href', icon192);
 
       const manifest = {
-        name: state.storeName || 'My Grocery Store',
-        short_name: (state.storeName || 'My Grocery').slice(0, 14),
+        name: state.storeName || 'Priyadharshini store',
+        short_name: (state.storeName || 'Priyadharshini').slice(0, 14),
         start_url: '.',
         display: 'standalone',
         orientation: 'portrait',
@@ -2105,7 +2277,7 @@
 
   function parseBillText(text) {
     const ignoreWords = /(^|\b)(sub\s*total|grand\s*total|net\s*total|total|cgst|sgst|igst|gstin|gst|tax|invoice|inv\.?|bill\s*no|bill\s*date|date|time|phone|mob|mobile|tel|email|address|round\s*off|rupees|discount|balance|paid|change|cashier|thank|welcome|hsn|sac|mrp\s*rate|qty\s*rate|particulars|description|sl\.?\s*no|sr\.?\s*no|page)(\b|$)|மொத்தம்|நிகர|வரி|தள்ளுபடி|நன்றி|ரசீது|தேதி|தொலைபேசி/i;
-    const unitMap = { kg: 'kg', kgs: 'kg', g: 'kg', gm: 'kg', gms: 'kg', l: 'L', ltr: 'L', ltrs: 'L', litre: 'L', lit: 'L', pkt: 'pkt', pkts: 'pkt', pack: 'pkt', box: 'pcs', pc: 'pcs', pcs: 'pcs', nos: 'pcs', no: 'pcs', doz: 'dozen', dozen: 'dozen', 'கிலோ': 'kg', 'லி': 'L', 'லிட்டர்': 'L', 'பாக்கெட்': 'pkt', 'எண்ணம்': 'pcs' };
+    const unitMap = { kg: 'kg', kgs: 'kg', kilo: 'kg', g: 'g', gm: 'g', gms: 'g', gram: 'g', grams: 'g', 'கிராம்': 'g', l: 'L', ltr: 'L', ltrs: 'L', litre: 'L', litres: 'L', liter: 'L', lit: 'L', ml: 'L', pkt: 'pkt', pkts: 'pkt', pack: 'pkt', packs: 'pkt', packet: 'pkt', packets: 'pkt', pouch: 'pkt', sachet: 'pkt', box: 'pcs', pc: 'pcs', pcs: 'pcs', piece: 'pcs', pieces: 'pcs', nos: 'pcs', no: 'pcs', doz: 'dozen', dz: 'dozen', dozen: 'dozen', dozens: 'dozen', 'கிலோ': 'kg', 'லி': 'L', 'லிட்டர்': 'L', 'பாக்கெட்': 'pkt', 'டஜன்': 'dozen', 'எண்ணம்': 'pcs' };
     const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 4);
     const results = [];
 
@@ -2121,6 +2293,7 @@
         .replace(/^\s*\d{1,3}[.)\]]\s+/, '')
         .replace(/₹|rs\.?|inr|\/-|\|/gi, ' ')
         .replace(/[,]+/g, '')
+        .replace(/\b(\d+)[oO](\d*)\b/g, '$10$2')
         .replace(/\s+/g, ' ')
         .trim();
 
@@ -2167,13 +2340,34 @@
         name = tokens.join(' ').replace(/[\-:]+$/, '').trim();
         if (!name || name.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length < 2 || numMatches.length === 0) return;
 
-        if (numMatches.length >= 3) {
-          const a = numMatches[numMatches.length - 3];
-          const b = numMatches[numMatches.length - 2];
+        if (numMatches.length >= 4) {
+          const a = numMatches[numMatches.length - 4];
+          const b = numMatches[numMatches.length - 3];
+          const gst = numMatches[numMatches.length - 2];
           const c = numMatches[numMatches.length - 1];
+          if (gst >= 0 && gst <= 28 && Math.abs(a * b * (1 + gst / 100) - c) <= Math.max(2, c * 0.05)) {
+            qty = a;
+            cost = Math.round(b * (1 + gst / 100) * 100) / 100;
+          } else if (Math.abs(b * gst - c) <= Math.max(2, c * 0.05)) {
+            qty = b;
+            cost = gst;
+          } else {
+            qty = a > 0 && a < 500 ? a : 1;
+            cost = b;
+          }
+        } else if (numMatches.length === 3) {
+          const a = numMatches[0];
+          const b = numMatches[1];
+          const c = numMatches[2];
           if (Math.abs(a * b - c) <= Math.max(2, c * 0.05)) {
             qty = a;
             cost = b;
+          } else if (a > 0 && b > 0 && Math.abs(b * a - c) <= Math.max(2, c * 0.05)) {
+            qty = a;
+            cost = b;
+          } else if (a > 0 && c > a && (c / a) > 1 && b <= 28) {
+            qty = a;
+            cost = Math.round((c / a) * 100) / 100;
           } else {
             qty = a > 0 && a < 500 ? a : 1;
             cost = b;
@@ -2232,7 +2426,7 @@
         '<div class="scan-grid">' +
           '<div><label>Qty (' + esc(row.unit) + ')</label><input type="number" step="any" min="0.01" class="sc-qty" value="' + fmtQty(row.qty) + '"></div>' +
           '<div><label>Buy Price / Unit (₹)</label><input type="number" step="any" min="0" class="sc-cost" value="' + row.cost + '"></div>' +
-          (isNew ? '<div><label>Unit</label><select class="sc-unit"><option value="pcs">pcs</option><option value="kg">kg</option><option value="L">L</option><option value="pkt">pkt</option><option value="dozen">dozen</option></select></div>' : '') +
+          (isNew ? '<div><label>Unit</label><select class="sc-unit"><option value="pcs">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="pkt">pkt</option><option value="dozen">dozen</option></select></div>' : '') +
           (isNew ? '<div><label>Sell Price / Unit (₹)</label><input type="number" step="any" min="0" class="sc-sell" value="' + row.sellPrice + '"></div>' : '') +
         '</div>' +
         '<div class="text-muted" style="margin-top:6px;text-align:right;">Line total: <strong>' + fmt(row.qty * row.cost) + '</strong></div>' +
@@ -2367,7 +2561,8 @@
       img.src = scanImageData;
       img.style.display = 'block';
       document.getElementById('scanActions').style.display = 'flex';
-    }
+    };
+    reader.readAsDataURL(file);
   }
 
   function handleProductPhoto(file) {
@@ -2438,7 +2633,7 @@
     c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
     const dataUrl = c.toDataURL('image/jpeg', 0.92);
     stopProdLiveCamera();
-    processProductImageData(dataUrl);
+    processProductImageData(dataUrl, true);
   });
 
   document.getElementById('scanCameraInput').addEventListener('change', e => {
@@ -2562,17 +2757,24 @@
         prod.cost = unitCost;
       } else {
         const sell = Number(row.sellPrice) > 0 ? Number(row.sellPrice) : Math.ceil(unitCost * 1.15);
-        prod = {
-          id: uid(),
-          name: row.name.trim(),
-          unit: row.unit || 'pcs',
-          cost: unitCost,
-          price: sell,
-          stock: qty,
-          min: 5
-        };
-        state.products.push(prod);
-        newProdCount++;
+        const existingByName = state.products.find(p => normName(p.name) === normName(row.name));
+        if (existingByName) {
+          existingByName.stock = Math.round((Number(existingByName.stock || 0) + qty) * 100) / 100;
+          existingByName.cost = unitCost;
+          prod = existingByName;
+        } else {
+          prod = {
+            id: uid(),
+            name: row.name.trim(),
+            unit: row.unit || 'pcs',
+            cost: unitCost,
+            price: sell,
+            stock: qty,
+            min: 5
+          };
+          state.products.push(prod);
+          newProdCount++;
+        }
       }
 
       state.purchases.push({
@@ -2695,6 +2897,8 @@
     if (stockS) stockS.placeholder = t.stockSearchPh;
     const prodN = document.getElementById('prodName');
     if (prodN) prodN.placeholder = t.prodNamePh;
+    const pOcr = document.getElementById('prodOcrLang');
+    if (pOcr && !pOcr.dataset.userSet) pOcr.value = lang === 'ta' ? 'tam' : 'eng';
   }
 
   document.getElementById('langToggleBtn').addEventListener('click', () => {
@@ -2812,7 +3016,7 @@
     if (!Array.isArray(state.vegHistory)) state.vegHistory = [];
     // Ensure every vegetable exists in Stock products (category: 'veg')
     state.vegList.forEach(v => {
-      const existing = state.products.find(p => p.id === v.id);
+      const existing = state.products.find(p => p.id === v.id || normName(p.name) === normName(v.name));
       if (!existing) {
         state.products.push({
           id: v.id,
@@ -3004,7 +3208,7 @@
   }
 
   function getStockTable() {
-    const headers = ['Item Name', 'Category', 'Unit', 'Buy Price (Rs)', 'Sell Price (Rs)', 'Margin/Unit (Rs)', 'Stock Qty', 'Stock Value (Rs)', 'Alert Level'];
+    const headers = ['Item Name', 'Category', 'Unit', 'Buy Price (Rs)', 'Sell Price (Rs)', 'Margin/Unit (Rs)', 'Stock Qty', 'Stock Value (Rs)', 'Alert Level', 'Barcode'];
     const rows = state.products.map(p => {
       const cost = Number(p.cost || 0);
       const price = Number(p.price || 0);
@@ -3018,7 +3222,8 @@
         Math.round((price - cost) * 100) / 100,
         stock,
         Math.round((stock * cost) * 100) / 100,
-        Number(p.min || 0)
+        Number(p.min || 0),
+        p.barcode || ''
       ];
     });
     return { headers, rows };
@@ -3225,103 +3430,173 @@
     e.target.value = '';
   });
 
-  // -------- CAPTURE PRODUCT PHOTO -> AUTO-FILL NAME, UNIT & MRP --------
-  function extractProductDetailsFromText(rawText) {
-    const noise = /(mrp|net\s*wt|net\s*weight|gross\s*wt|batch|mfg|pkd|exp|best\s*before|use\s*by|fssai|lic|customer\s*care|toll\s*free|ingredients|nutrition|manufactured|packed\s*by|marketed\s*by|email|www\.|http|@|gst|incl|all\s*taxes|rs\.?|inr)/i;
-    const lines = String(rawText || '')
-      .split(/\r?\n/)
-      .map(l => l.replace(/[|_*~`]+/g, ' ').replace(/\s+/g, ' ').trim())
-      .filter(l => l.length >= 3);
+  // -------- CAPTURE PRODUCT PHOTO -> PREPROCESSED OCR (ENGLISH OR TAMIL) --------
+  function preprocessImageForOcr(dataUrl, cropCenter) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const sx = cropCenter ? Math.round(img.width * 0.08) : 0;
+        const sy = cropCenter ? Math.round(img.height * 0.10) : 0;
+        const sw = cropCenter ? Math.round(img.width * 0.84) : img.width;
+        const sh = cropCenter ? Math.round(img.height * 0.80) : img.height;
 
-    const candidates = lines.filter(l => {
-      const letters = l.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
-      return letters >= 3 && !noise.test(l) && !/\b\d{6,}\b/.test(l);
+        const targetW = Math.min(1200, Math.max(600, sw));
+        const scale = targetW / sw;
+        const tw = Math.round(sw * scale);
+        const th = Math.round(sh * scale);
+
+        const c = document.createElement('canvas');
+        c.width = tw;
+        c.height = th;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+
+        try {
+          const imgData = ctx.getImageData(0, 0, tw, th);
+          const d = imgData.data;
+          let minL = 255, maxL = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            if (lum < minL) minL = lum;
+            if (lum > maxL) maxL = lum;
+          }
+          const range = Math.max(1, maxL - minL);
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            let norm = ((lum - minL) / range) * 255;
+            norm = norm > 135 ? Math.min(255, norm * 1.15) : Math.max(0, norm * 0.82);
+            d[i] = d[i + 1] = d[i + 2] = norm;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch (e) {}
+
+        resolve(c.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  function cleanLabelLine(line) {
+    return String(line || '')
+      .replace(/[^a-zA-Z0-9\u0B80-\u0BFF&'\-.\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function extractProductDetailsFromText(rawText) {
+    const noise = /(mrp|m\.r\.p|net\s*wt|net\s*weight|gross\s*wt|batch|mfg|pkd|exp|best\s*before|use\s*by|fssai|lic|customer\s*care|toll\s*free|ingredients|nutrition|manufactured|packed\s*by|marketed\s*by|email|www\.|http|gst|incl|all\s*taxes|rs\.?|inr|store\s*in|cool|dry|place)/i;
+    const rawLines = String(rawText || '').split(/\r?\n/);
+    const seen = new Set();
+    const candidates = [];
+
+    rawLines.forEach(raw => {
+      const cleaned = cleanLabelLine(raw);
+      if (cleaned.length < 3) return;
+      const letters = cleaned.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
+      if (letters < 3) return;
+      if (noise.test(cleaned)) return;
+      if (/\b\d{6,}\b/.test(cleaned)) return;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      candidates.push(cleaned);
     });
 
-    const bestName = candidates.length ? candidates.sort((a, b) => {
-      // prefer clean medium-length product titles (4..32 chars)
-      const sa = (a.length >= 4 && a.length <= 32 ? 20 : 0) + a.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
-      const sb = (b.length >= 4 && b.length <= 32 ? 20 : 0) + b.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
-      return sb - sa;
-    })[0] : '';
+    const scored = candidates.slice().sort((a, b) => {
+      const score = s => {
+        const words = s.split(' ').length;
+        const letters = s.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
+        const digits = s.replace(/[^0-9]/g, '').length;
+        return (words >= 1 && words <= 4 ? 25 : 0) + (s.length >= 4 && s.length <= 28 ? 20 : 0) + Math.min(letters, 24) - digits * 3;
+      };
+      return score(b) - score(a);
+    });
 
-    // Detect MRP / price
+    const bestName = scored.length ? scored[0] : '';
+
     let mrp = 0;
     const mrpMatch = rawText.match(/(?:mrp|m\.r\.p|₹|rs\.?)\s*[:.\-]?\s*(\d+(?:\.\d{1,2})?)/i);
     if (mrpMatch) mrp = parseFloat(mrpMatch[1]) || 0;
 
-    // Detect unit
     let unit = '';
     if (/\b\d+(?:\.\d+)?\s*(?:kg|kgs)\b/i.test(rawText)) unit = 'kg';
+    else if (/\b\d+(?:\.\d+)?\s*(?:g|gm|gms|gram|grams)\b|கிராம்/i.test(rawText)) unit = 'g';
     else if (/\b\d+(?:\.\d+)?\s*(?:l|ltr|litre|ml)\b/i.test(rawText)) unit = 'L';
-    else if (/\b(?:pkt|pack|pouch|sachet)\b/i.test(rawText)) unit = 'pkt';
+    else if (/\b(?:dozen|doz|dz)\b|டஜன்/i.test(rawText)) unit = 'dozen';
+    else if (/\b(?:packet|packets|pkt|pkts|pack|pouch|sachet)\b|பாக்கெட்/i.test(rawText)) unit = 'pkt';
 
-    return { bestName, candidates: candidates.slice(0, 6), mrp, unit };
+    return { bestName, candidates: scored.slice(0, 8), mrp, unit };
   }
 
-  async function processProductImageData(imgData) {
+  async function processProductImageData(imgData, cropCenter) {
     if (!imgData) return;
-    {
-      const pv = document.getElementById('prodScanPreview');
-      const status = document.getElementById('prodScanStatus');
-      const choices = document.getElementById('prodScanChoices');
-      pv.src = imgData;
-      pv.style.display = 'block';
-      status.style.display = 'block';
-      choices.innerHTML = '';
+    const pv = document.getElementById('prodScanPreview');
+    const status = document.getElementById('prodScanStatus');
+    const choices = document.getElementById('prodScanChoices');
+    pv.src = imgData;
+    pv.style.display = 'block';
+    status.style.display = 'block';
+    choices.innerHTML = '';
 
-      if (typeof window.Tesseract === 'undefined') {
-        status.textContent = 'Reader needs internet once to load. Please type or use the mic button below.';
-        showToast('Connect to internet to read packet label');
-        return;
-      }
+    if (typeof window.Tesseract === 'undefined') {
+      status.textContent = 'Reader needs internet once to load. Please type or use the mic button below.';
+      showToast('Connect to internet to read packet label');
+      return;
+    }
 
-      status.textContent = state.lang === 'ta' ? 'பொருள் பெயரைப் படிக்கிறது...' : 'Reading product label...';
-      try {
-        const ocrLang = state.lang === 'ta' ? 'eng+tam' : 'eng+tam';
-        const res = await window.Tesseract.recognize(imgData, ocrLang, {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              status.textContent = (state.lang === 'ta' ? 'படிக்கிறது ' : 'Reading ') + Math.round((m.progress || 0) * 100) + '%';
-            }
+    const ocrLangEl = document.getElementById('prodOcrLang');
+    const ocrLang = (ocrLangEl && ocrLangEl.value) ? ocrLangEl.value : (state.lang === 'ta' ? 'tam' : 'eng');
+    status.textContent = ocrLang === 'tam'
+      ? 'படம் தெளிவாக்கி தமிழ் பெயரைப் படிக்கிறது...'
+      : (ocrLang === 'eng' ? 'Sharpening photo & reading English label...' : 'Sharpening photo & reading English + தமிழ்...');
+
+    try {
+      const cleanImg = await preprocessImageForOcr(imgData, !!cropCenter);
+      const res = await window.Tesseract.recognize(cleanImg, ocrLang, {
+        tessedit_pageseg_mode: 11,
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            status.textContent = (ocrLang === 'tam' ? 'படிக்கிறது ' : 'Reading ') + Math.round((m.progress || 0) * 100) + '%';
           }
-        });
-        const text = (res && res.data && res.data.text) ? res.data.text : '';
-        const info = extractProductDetailsFromText(text);
+        }
+      });
+      const text = (res && res.data && res.data.text) ? res.data.text : '';
+      const info = extractProductDetailsFromText(text);
 
-        if (info.bestName) {
-          document.getElementById('prodName').value = info.bestName;
-        }
-        if (info.mrp > 0) {
-          document.getElementById('prodPrice').value = info.mrp;
-        }
-        if (info.unit) {
-          document.getElementById('prodUnit').value = info.unit;
-        }
+      if (info.bestName) document.getElementById('prodName').value = info.bestName;
+      if (info.mrp > 0) document.getElementById('prodPrice').value = info.mrp;
+      if (info.unit) document.getElementById('prodUnit').value = info.unit;
 
-        if (info.candidates.length) {
-          status.textContent = (state.lang === 'ta'
-            ? 'பெயர் நிரப்பப்பட்டது! வேறு பெயரைத் தேர்ந்தெடுக்க தட்டவும்:'
-            : 'Auto-filled! Tap any detected line below to switch name:');
-          choices.innerHTML = info.candidates.map(line =>
-            '<button type="button" class="pill" style="font-size:11px;padding:4px 9px;min-height:28px;">' + esc(line) + '</button>'
-          ).join('');
-          choices.querySelectorAll('button').forEach(btn => {
-            btn.addEventListener('click', () => {
-              document.getElementById('prodName').value = btn.textContent;
-              showToast('Name set: ' + btn.textContent);
-            });
+      if (info.candidates.length) {
+        status.textContent = ocrLang === 'tam'
+          ? 'பெயர் நிரப்பப்பட்டது! மாற்ற கீழே தட்டவும்:'
+          : 'Auto-filled! Tap any detected line below to switch name:';
+        choices.innerHTML = info.candidates.map(line =>
+          '<button type="button" class="pill" style="font-size:11px;padding:4px 9px;min-height:28px;">' + esc(line) + '</button>'
+        ).join('');
+        choices.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('prodName').value = btn.textContent;
+            showToast('Name set: ' + btn.textContent);
           });
-        } else {
-          status.textContent = 'Could not read clear text. Try a brighter close-up photo or use the mic button.';
-        }
-      } catch (err) {
-        status.textContent = 'Scan failed — try a brighter close-up photo of the front label.';
+        });
+      } else {
+        status.textContent = 'No clear text found. Hold closer in bright light, keep packet flat, or switch Label Language above.';
       }
-    };
-    reader.readAsDataURL(file);
+      if (text.trim()) {
+        const det = document.createElement('details');
+        det.style.width = '100%';
+        det.style.marginTop = '4px';
+        det.innerHTML = '<summary class="text-muted" style="cursor:pointer;font-size:11px;">View raw text</summary><pre style="white-space:pre-wrap;font-size:10px;background:#f1f5f9;padding:6px;border-radius:6px;max-height:90px;overflow:auto;margin:4px 0 0;">' + esc(text.trim()) + '</pre>';
+        choices.appendChild(det);
+      }
+    } catch (err) {
+      status.textContent = 'Scan failed — try a brighter close-up photo or switch Label Language.';
+    }
   }
 
+  document.getElementById('prodOcrLang').addEventListener('change', function() { this.dataset.userSet = '1'; });
   document.getElementById('prodCamInput').addEventListener('change', e => {
     handleProductPhoto(e.target.files && e.target.files[0]);
     e.target.value = '';
@@ -3398,20 +3673,10 @@
     }
   }
 
-  async function lookupBarcodeOnline(code) {
-    const status = document.getElementById('prodScanStatus');
-    const nameInp = document.getElementById('prodName');
-    const unitSel = document.getElementById('prodUnit');
-    if (status) {
-      status.style.display = 'block';
-      status.textContent = state.lang === 'ta'
-        ? 'பார்கோடு பெயர் ஆன்லைனில் தேடுகிறது...'
-        : 'Looking up product name from barcode...';
-    }
+  async function fetchOpenFactsProduct(baseUrl, code) {
     try {
-      const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_en,product_name_ta,brands,quantity';
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const resp = await fetch(baseUrl + '/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_en,product_name_ta,brands,quantity');
+      if (!resp.ok) return null;
       const data = await resp.json();
       if (data && data.status === 1 && data.product) {
         const pr = data.product;
@@ -3426,29 +3691,74 @@
         if (qtyStr && pname && !pname.toLowerCase().includes(qtyStr.toLowerCase())) {
           pname = pname + ' ' + qtyStr;
         }
-        if (pname) {
-          nameInp.value = pname;
-          if (/\b(kg|g|gm)\b/i.test(qtyStr)) unitSel.value = /kg/i.test(qtyStr) ? 'kg' : 'pkt';
-          else if (/\b(l|ltr|litre|ml)\b/i.test(qtyStr)) unitSel.value = /ml/i.test(qtyStr) ? 'pkt' : 'L';
+        if (pname.trim()) return { name: pname.trim(), qty: qtyStr };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function lookupBarcodeOnline(code) {
+    const clean = String(code || '').trim();
+    if (!clean) return;
+    const status = document.getElementById('prodScanStatus');
+    const choices = document.getElementById('prodScanChoices');
+    const nameInp = document.getElementById('prodName');
+    const unitSel = document.getElementById('prodUnit');
+    if (choices) choices.innerHTML = '';
+    if (status) {
+      status.style.display = 'block';
+      status.textContent = state.lang === 'ta'
+        ? 'பார்கோடு (' + clean + ') பெயரைத் தேடுகிறது...'
+        : 'Searching barcode ' + clean + ' in free product databases...';
+    }
+
+    // 1. Check Open Food Facts, Open Products Facts (household/soaps), Open Beauty Facts
+    const sources = [
+      'https://world.openfoodfacts.org',
+      'https://world.openproductsfacts.org',
+      'https://world.openbeautyfacts.org'
+    ];
+    for (let i = 0; i < sources.length; i++) {
+      const hit = await fetchOpenFactsProduct(sources[i], clean);
+      if (hit) {
+        nameInp.value = hit.name;
+        if (/\b(kg|g|gm)\b/i.test(hit.qty)) unitSel.value = /kg/i.test(hit.qty) ? 'kg' : 'pkt';
+        else if (/\b(l|ltr|litre|ml)\b/i.test(hit.qty)) unitSel.value = /ml/i.test(hit.qty) ? 'pkt' : 'L';
+        if (status) {
+          status.textContent = (state.lang === 'ta' ? 'கண்டுபிடிக்கப்பட்டது: ' : 'Auto-filled from barcode: ') + hit.name;
+        }
+        showToast('Found: ' + hit.name);
+        return;
+      }
+    }
+
+    // 2. Fallback: UPCitemdb free trial API
+    try {
+      const resp = await fetch('https://api.upcitemdb.com/prod/trial/lookup?upc=' + encodeURIComponent(clean));
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && Array.isArray(data.items) && data.items.length && data.items[0].title) {
+          const title = String(data.items[0].title).trim();
+          nameInp.value = title;
           if (status) {
-            status.textContent = (state.lang === 'ta' ? 'கண்டுபிடிக்கப்பட்டது: ' : 'Auto-filled from barcode: ') + pname;
+            status.textContent = (state.lang === 'ta' ? 'கண்டுபிடிக்கப்பட்டது: ' : 'Auto-filled from barcode: ') + title;
           }
-          showToast('Found: ' + pname);
+          showToast('Found: ' + title);
           return;
         }
       }
-      if (status) {
-        status.textContent = state.lang === 'ta'
-          ? 'பார்கோடு ஆன்லைன் பட்டியலில் இல்லை. "Capture Product" அல்லது மைக் பயன்படுத்தவும்.'
-          : 'Not found in free online database. Tap "Capture Product" or use the mic to add the name.';
-      }
-    } catch (err) {
-      if (status) {
-        status.textContent = state.lang === 'ta'
-          ? 'ஆன்லைன் தேடல் முடியவில்லை (இன்டர்நெட் சரிபார்க்கவும்).'
-          : 'Could not look up online (offline). Enter name or tap "Capture Product".';
-      }
+    } catch (e) {}
+
+    // 3. Not found in free databases -> show helpful Google search button & capture/mic options
+    if (status) {
+      status.innerHTML = (state.lang === 'ta'
+        ? 'இந்த பார்கோடு (' + esc(clean) + ') இலவச ஆன்லைன் பட்டியலில் இல்லை. ஒரு முறை மட்டும் பெயரைக் கொடுத்தால் போதும் — அடுத்து ஸ்கேன் செய்தவுடன் தானாக வரும்.'
+        : 'Barcode <strong>' + esc(clean) + '</strong> is not listed in the free public databases (common for regional Indian brands). Enter the name once via <strong>Open Live Camera</strong>, <strong>Mic</strong>, or Google — next time it will auto-show instantly!');
     }
+    if (choices) {
+      choices.innerHTML = '<a href="https://www.google.com/search?q=' + encodeURIComponent(clean) + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;width:100%;">Search ' + esc(clean) + ' on Google</a>';
+    }
+    nameInp.focus();
   }
 
   async function openBarcodeScanner(mode) {
@@ -3491,7 +3801,469 @@
     handleDetectedBarcode(val);
   });
 
+  // -------- AUTO-REMOVE DUPLICATE PRODUCTS (MERGE STOCK, KEEP LATEST PRICE) --------
+  function dedupeProducts(showMsg) {
+    const merged = [];
+    const byName = new Map();
+    const byBarcode = new Map();
+    let removed = 0;
+
+    state.products.forEach(p => {
+      if (!p || !p.name) return;
+      const nKey = normName(p.name);
+      const bc = (p.barcode || '').trim();
+      let target = (bc && byBarcode.get(bc)) || (nKey && byName.get(nKey)) || null;
+      if (target) {
+        target.stock = Math.round((Number(target.stock || 0) + Number(p.stock || 0)) * 100) / 100;
+        if (Number(p.cost || 0) > 0) target.cost = Number(p.cost);
+        if (Number(p.price || 0) > 0) target.price = Number(p.price);
+        if (bc && !target.barcode) target.barcode = bc;
+        if (p.category === 'veg') target.category = 'veg';
+        removed++;
+      } else {
+        const copy = { ...p };
+        merged.push(copy);
+        if (nKey) byName.set(nKey, copy);
+        if (bc) byBarcode.set(bc, copy);
+      }
+    });
+
+    if (removed > 0) {
+      state.products = merged;
+      saveState();
+      if (showMsg) showToast('Merged ' + removed + ' duplicate item' + (removed === 1 ? '' : 's') + '!');
+    } else if (showMsg) {
+      showToast('No duplicate items found');
+    }
+    return removed;
+  }
+
+  document.getElementById('cleanDupesBtn').addEventListener('click', () => {
+    dedupeProducts(true);
+    renderAll();
+  });
+
+  // -------- EXCEL STOCK MANAGEMENT (EXPORT, IMPORT, TEMPLATE) --------
+  document.getElementById('stockTabExportXlsxBtn').addEventListener('click', () => {
+    const t = getStockTable();
+    if (exportXlsxWorkbook('grocery-stock-' + todayStr() + '.xlsx', [{ name: 'Stock Inventory', headers: t.headers, rows: t.rows }])) {
+      showToast('Stock Excel (.xlsx) exported');
+    } else {
+      downloadCsv('grocery-stock-' + todayStr() + '.csv', t.headers, t.rows);
+      showToast('Exported as .CSV (offline fallback)');
+    }
+  });
+
+  document.getElementById('downloadStockTemplateBtn').addEventListener('click', () => {
+    const headers = ['Item Name', 'Category', 'Unit', 'Buy Price (Rs)', 'Sell Price (Rs)', 'Stock Qty', 'Alert Level', 'Barcode'];
+    const sampleRows = [
+      ['Ponni Rice', 'Grocery', 'kg', 52, 62, 50, 15, ''],
+      ['Tomato (தக்காளி)', 'Vegetable', 'kg', 25, 31, 20, 5, ''],
+      ['Sample Biscuit', 'Grocery', 'pkt', 8, 10, 30, 10, '8901030865432']
+    ];
+    if (exportXlsxWorkbook('stock-template.xlsx', [{ name: 'Stock Template', headers, rows: sampleRows }])) {
+      showToast('Excel template downloaded');
+    } else {
+      downloadCsv('stock-template.csv', headers, sampleRows);
+      showToast('CSV template downloaded');
+    }
+  });
+
+  function normalizeUnit(rawUnit, itemName) {
+    const u = String(rawUnit || '').toLowerCase().replace(/[^a-z\u0B80-\u0BFF]/g, '').trim();
+    const map = {
+      pkt: 'pkt', pkts: 'pkt', pack: 'pkt', packs: 'pkt', packet: 'pkt', packets: 'pkt', pouch: 'pkt', sachet: 'pkt',
+      doz: 'dozen', dz: 'dozen', dozen: 'dozen', dozens: 'dozen',
+      kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', gm: 'g', gms: 'g', g: 'g', gram: 'g', grams: 'g',
+      l: 'L', ltr: 'L', ltrs: 'L', litre: 'L', litres: 'L', liter: 'L', lit: 'L', ml: 'L',
+      pc: 'pcs', pcs: 'pcs', piece: 'pcs', pieces: 'pcs', no: 'pcs', nos: 'pcs', box: 'pcs', bottle: 'pcs', btl: 'pcs'
+    };
+    if (map[u]) return map[u];
+    if (rawUnit && /பாக்கெட்/i.test(rawUnit)) return 'pkt';
+    if (rawUnit && /டஜன்/i.test(rawUnit)) return 'dozen';
+    if (rawUnit && /கிராம்/i.test(rawUnit)) return 'g';
+    if (rawUnit && /கிலோ/i.test(rawUnit)) return 'kg';
+    if (rawUnit && /லிட்டர்|லி/i.test(rawUnit)) return 'L';
+    // Fallback: detect unit directly from the product name
+    const n = String(itemName || '').toLowerCase();
+    if (/\b(dozen|doz|dz)\b|டஜன்/.test(n)) return 'dozen';
+    if (/\b(packet|packets|pkt|pkts|pack|pouch|sachet)\b|பாக்கெட்/.test(n)) return 'pkt';
+    if (/\b(\d+(?:\.\d+)?\s*(?:kg|kgs|kilo))\b|கிலோ/.test(n)) return 'kg';
+    if (/\b(\d+(?:\.\d+)?\s*(?:g|gm|gms|gram|grams))\b|கிராம்/.test(n)) return 'g';
+    if (/\b(\d+(?:\.\d+)?\s*(?:l|ltr|litre|liter))\b|லிட்டர்/.test(n)) return 'L';
+    return 'pcs';
+  }
+
+  function importStockMatrix(matrix) {
+    if (!matrix || matrix.length < 2) {
+      showToast('No stock rows found in file');
+      return;
+    }
+    const headers = matrix[0].map(h => String(h || '').toLowerCase().trim());
+    let idxName = headers.findIndex(h => /name|item|product|particular|description|title|goods|material|பொருள்|பெயர்/i.test(h));
+    let startRow = 1;
+    // Fallback: auto-detect first column with mostly text values (supports custom/headerless sheets)
+    if (idxName < 0) {
+      const colCount = Math.max(...matrix.slice(0, 10).map(r => (r || []).length));
+      let bestCol = -1;
+      let bestScore = 0;
+      for (let c = 0; c < colCount; c++) {
+        let textCount = 0;
+        for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+          const val = String((matrix[r] && matrix[r][c]) || '').trim();
+          const letters = val.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length;
+          if (letters >= 2 && !/^\d+(\.\d+)?$/.test(val)) textCount++;
+        }
+        if (textCount > bestScore) { bestScore = textCount; bestCol = c; }
+      }
+      if (bestCol >= 0) {
+        idxName = bestCol;
+        const firstVal = String((matrix[0] && matrix[0][bestCol]) || '');
+        if (!/name|item|product|particular|description|title|பொருள்|பெயர்/i.test(firstVal)) startRow = 0;
+      }
+    }
+    const idxCat = headers.findIndex(h => /cat|type|group|வகை/i.test(h));
+    const idxUnit = headers.findIndex(h => /^unit$|uom|measure|அலகு/i.test(h) || h.includes('unit'));
+    let idxBuy = headers.findIndex(h => /buy|cost|purchase|p\.?rate|prate|wholesale|landing|வாங்கிய|கொள்முதல்/i.test(h));
+    if (idxBuy < 0) idxBuy = headers.findIndex(h => /(^|\b)rate(\b|$)/i.test(h) && !/sell|mrp|retail|s\.?rate/i.test(h));
+    const idxSell = headers.findIndex(h => /sell|mrp|retail|s\.?rate|srate|sale\s*price|விற்பனை/i.test(h) || (h.includes('price') && !/buy|cost|purchase|wholesale/i.test(h)));
+    let idxQty = headers.findIndex(h => /qty|quant|count|opening|balance|bal\b|avail|nos\b|pcs\b|எண்ணிக்கை|அளவு/i.test(h) || (/stock/i.test(h) && !/value|amt|amount|price|cost/i.test(h)));
+    const idxMin = headers.findIndex(h => /alert|min|reorder/i.test(h));
+    const idxBc = headers.findIndex(h => /bar|ean|upc|code/i.test(h));
+
+    // Fallback: if buy price or qty headers weren't recognized, inspect numeric columns after startRow
+    if (idxBuy < 0 || idxQty < 0) {
+      const colCount = Math.max(...matrix.slice(0, 10).map(r => (r || []).length));
+      const numCols = [];
+      for (let c = 0; c < colCount; c++) {
+        if (c === idxName || c === idxBc || c === idxSell || c === idxMin) continue;
+        let nums = [];
+        for (let r = startRow; r < Math.min(matrix.length, startRow + 15); r++) {
+          const raw = String((matrix[r] && matrix[r][c]) || '').replace(/₹|rs\.?|inr|,/gi, '').trim();
+          const m = raw.match(/^-?\d+(?:\.\d+)?/);
+          if (m && raw.length <= 12) nums.push(parseFloat(m[0]));
+        }
+        if (nums.length >= Math.max(1, Math.min(3, matrix.length - startRow))) {
+          const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+          numCols.push({ c, avg });
+        }
+      }
+      if (idxBuy < 0 && numCols.length) {
+        const pick = numCols.find(x => x.c !== idxQty) || numCols[0];
+        idxBuy = pick.c;
+      }
+      if (idxQty < 0 && numCols.length) {
+        const rem = numCols.find(x => x.c !== idxBuy);
+        if (rem) idxQty = rem.c;
+      }
+    }
+
+    if (idxName < 0) {
+      showToast('Column "Item Name" not found — use the Template file');
+      return;
+    }
+
+    let added = 0;
+    let updated = 0;
+    for (let i = startRow; i < matrix.length; i++) {
+      const r = matrix[i];
+      const name = String(r[idxName] || '').trim();
+      if (!name) continue;
+      const catRaw = idxCat >= 0 ? String(r[idxCat] || '').trim() : '';
+      const category = /veg/i.test(catRaw) ? 'veg' : 'grocery';
+      const unitRaw = idxUnit >= 0 ? String(r[idxUnit] || '').trim() : '';
+      const unit = normalizeUnit(unitRaw, name);
+      function cleanNum(val) {
+        const s = String(val == null ? '' : val).replace(/₹|rs\.?|inr|,/gi, '').trim();
+        const m = s.match(/-?\d+(?:\.\d+)?/);
+        return m ? (parseFloat(m[0]) || 0) : 0;
+      }
+      const cost = idxBuy >= 0 ? Math.max(0, cleanNum(r[idxBuy])) : 0;
+      const price = idxSell >= 0 ? Math.max(0, cleanNum(r[idxSell])) : 0;
+      const stockRaw = idxQty >= 0 ? String(r[idxQty] || '').trim() : '';
+      let stock = idxQty >= 0 ? Math.max(0, cleanNum(stockRaw)) : 0;
+      if (/\b(g|gm|gms|gram|grams)\b/i.test(stockRaw) && unit === 'kg' && stock >= 50) stock = Math.round((stock / 1000) * 1000) / 1000;
+      const min = idxMin >= 0 ? (Number(String(r[idxMin] || 5).replace(/[^0-9.\-]/g, '')) || 5) : 5;
+      const barcode = idxBc >= 0 ? String(r[idxBc] || '').trim() : '';
+
+      const nKey = normName(name);
+      const existing = state.products.find(p =>
+        (barcode && p.barcode && p.barcode.trim() === barcode) ||
+        (nKey && normName(p.name) === nKey)
+      );
+      if (existing) {
+        if (cost > 0) existing.cost = cost;
+        if (price > 0) existing.price = price;
+        if (idxQty >= 0) existing.stock = Math.max(0, Math.round(stock * 100) / 100);
+        if (idxMin >= 0) existing.min = Math.max(0, min);
+        if (barcode) existing.barcode = barcode;
+        if (catRaw) existing.category = category;
+        updated++;
+      } else {
+        state.products.push({
+          id: uid(),
+          name,
+          unit,
+          cost,
+          price,
+          stock: Math.max(0, Math.round(stock * 100) / 100),
+          min: Math.max(0, min),
+          barcode,
+          category
+        });
+        added++;
+      }
+    }
+
+    if (!added && !updated) {
+      showToast('No valid stock rows found');
+      return;
+    }
+    dedupeProducts(false);
+    saveState();
+    renderAll();
+    showToast(idxSell < 0 ? ('Imported ' + (added + updated) + ' items! Tap "Set Sell Price" to add selling prices.') : ('Stock updated: ' + added + ' new, ' + updated + ' updated!'));
+  }
+
+  document.getElementById('importStockInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const isExcel = /\.xlsx?$/i.test(file.name);
+    if (isExcel) {
+      if (typeof window.XLSX === 'undefined') {
+        showToast('Excel import needs internet once. Use .CSV offline!');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
+          importStockMatrix(matrix);
+        } catch (err) {
+          showToast('Could not read Excel file');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const txt = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          importStockMatrix(parseCsvRows(txt));
+        } catch (err) {
+          showToast('Could not read CSV file');
+        }
+      };
+      reader.readAsText(file);
+    }
+    e.target.value = '';
+  });
+
+  // -------- SALES BILL JPG RECEIPT GENERATOR (100% OFFLINE CANVAS) --------
+  let currentBillJpgUrl = '';
+  let currentBillJpgName = 'sales-bill.jpg';
+  let currentBillJpgBlob = null;
+
+  function renderSaleBillJpg(sale) {
+    const W = 540;
+    const pad = 28;
+    const items = Array.isArray(sale.items) ? sale.items : [];
+    const rowH = 34;
+    const headerH = 148;
+    const tableHeadH = 34;
+    const footerH = 132;
+    const H = headerH + tableHeadH + Math.max(1, items.length) * rowH + footerH;
+
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Crisp white receipt background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top teal accent strip
+    ctx.fillStyle = '#0f766e';
+    ctx.fillRect(0, 0, W, 12);
+
+    // Subtle diagonal watermark ("Priyadharshini Stores") behind receipt text
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-Math.PI / 6);
+    ctx.fillStyle = 'rgba(15, 118, 110, 0.08)';
+    ctx.font = 'bold 38px "Segoe UI", Roboto, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Priyadharshini Stores', 0, 0);
+    if (H > 460) {
+      ctx.font = 'bold 28px "Segoe UI", Roboto, Arial, sans-serif';
+      ctx.fillText('Priyadharshini Stores', 0, -140);
+      ctx.fillText('Priyadharshini Stores', 0, 140);
+    }
+    ctx.restore();
+
+    // Store name
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 26px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.storeName || 'Priyadharshini store', W / 2, 52);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '14px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    ctx.fillText('WhatsApp: ' + (state.whatsapp || '+91 9092791347'), W / 2, 76);
+
+    // Meta row
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#334155';
+    ctx.font = '13px "Segoe UI", Roboto, Arial, sans-serif';
+    const billNo = String(sale.id || '').slice(-6).toUpperCase();
+    ctx.fillText('Bill #: ' + billNo, pad, 108);
+    ctx.fillText('Mode: ' + (sale.mode || 'Cash') + (sale.customer ? ' (' + sale.customer + ')' : ''), pad, 128);
+
+    ctx.textAlign = 'right';
+    ctx.fillText('Date: ' + formatDateDDMMYYYY(sale.date || todayStr()), W - pad, 108);
+    ctx.fillText('Time: ' + formatTime12Hr(sale.time), W - pad, 128);
+
+    // Divider
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad, headerH - 6);
+    ctx.lineTo(W - pad, headerH - 6);
+    ctx.stroke();
+
+    // Table Header
+    const thY = headerH + 18;
+    ctx.fillStyle = '#0f766e';
+    ctx.font = 'bold 13px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('ITEM', pad, thY);
+    ctx.textAlign = 'center';
+    ctx.fillText('QTY × RATE', W * 0.63, thY);
+    ctx.textAlign = 'right';
+    ctx.fillText('AMOUNT', W - pad, thY);
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(pad, headerH + tableHeadH - 4);
+    ctx.lineTo(W - pad, headerH + tableHeadH - 4);
+    ctx.stroke();
+
+    // Line Items
+    ctx.font = '14px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    let y = headerH + tableHeadH + 20;
+    items.forEach(item => {
+      const nm = String(item.name || '').slice(0, 26);
+      const qStr = fmtQty(item.qty) + ' ' + (item.unit || '') + ' × ₹' + Number(item.price || 0);
+      const amt = '₹' + (Math.round(Number(item.qty || 0) * Number(item.price || 0) * 100) / 100).toLocaleString('en-IN');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.fillText(nm, pad, y);
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.font = '12.5px "Segoe UI", Roboto, Arial, sans-serif';
+      ctx.fillText(qStr, W * 0.63, y);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 14px "Segoe UI", Roboto, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(amt, W - pad, y);
+      ctx.font = '14px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+      y += rowH;
+    });
+
+    // Bottom Divider
+    const totLineY = y - 10;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, totLineY);
+    ctx.lineTo(W - pad, totLineY);
+    ctx.stroke();
+
+    // Grand Total
+    ctx.fillStyle = '#0f766e';
+    ctx.font = 'bold 22px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('TOTAL', pad, totLineY + 34);
+    ctx.textAlign = 'right';
+    ctx.fillText(fmt(sale.total), W - pad, totLineY + 34);
+
+    // Dashed Footer
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pad, totLineY + 54);
+    ctx.lineTo(W - pad, totLineY + 54);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 14px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    ctx.fillText('Thank you! Visit again.', W / 2, totLineY + 80);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '13px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
+    ctx.fillText('நன்றி! மீண்டும் வருக!  |  WA: ' + (state.whatsapp || '+91 9092791347'), W / 2, totLineY + 100);
+
+    return c;
+  }
+
+  function openBillJpgModal(sale) {
+    const canvas = renderSaleBillJpg(sale);
+    currentBillJpgUrl = canvas.toDataURL('image/jpeg', 0.94);
+    currentBillJpgName = 'bill-' + (sale.date || todayStr()) + '-' + String(sale.id || '').slice(-4) + '.jpg';
+    currentBillJpgBlob = null;
+    if (canvas.toBlob) {
+      canvas.toBlob(b => { currentBillJpgBlob = b; }, 'image/jpeg', 0.94);
+    }
+    document.getElementById('billJpgPreview').src = currentBillJpgUrl;
+    document.getElementById('billJpgModal').classList.add('open');
+  }
+
+  document.getElementById('closeBillJpgModal').addEventListener('click', () => {
+    document.getElementById('billJpgModal').classList.remove('open');
+  });
+
+  document.getElementById('downloadBillJpgBtn').addEventListener('click', () => {
+    if (!currentBillJpgUrl) return;
+    const a = document.createElement('a');
+    a.href = currentBillJpgUrl;
+    a.download = currentBillJpgName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('Sales bill JPG downloaded!');
+  });
+
+  document.getElementById('shareBillJpgBtn').addEventListener('click', async () => {
+    if (!currentBillJpgBlob || !navigator.share) {
+      // Fallback: download JPG if Web Share isn't available
+      document.getElementById('downloadBillJpgBtn').click();
+      return;
+    }
+    try {
+      const file = new File([currentBillJpgBlob], currentBillJpgName, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: state.storeName + ' Sales Bill' });
+      } else {
+        document.getElementById('downloadBillJpgBtn').click();
+      }
+    } catch (e) {
+      // user cancelled share sheet
+    }
+  });
+
+  if (!state.storeName || state.storeName === 'My Grocery Store') state.storeName = 'Priyadharshini store';
+  if (!state.whatsapp) state.whatsapp = '+91 9092791347';
+  saveState();
   ensureVegData();
+  dedupeProducts(false);
   setupHomeScreenApp();
   applyLanguage();
   renderAll();
