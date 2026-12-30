@@ -1453,7 +1453,10 @@
 
   let syncPushTimer = null;
   let syncEventSource = null;
+  let syncPollTimer = null;
   let applyingRemoteSync = false;
+  let syncInFlight = false;
+  let syncFailCount = 0;
 
   function getSyncConfig() {
     try {
@@ -1481,15 +1484,23 @@
     return base + '/stores/' + room + '.json';
   }
 
-  function setSyncBadge(text, cls) {
+  function setSyncBadge(text, cls, infoMsg) {
     const b = document.getElementById('syncStatusBadge');
     if (b) { b.textContent = text; b.className = 'badge ' + cls; }
+    if (infoMsg !== undefined) {
+      const info = document.getElementById('syncInfoLine');
+      if (info) info.textContent = infoMsg;
+    }
   }
 
   function pushStateToCloud() {
     const cfg = getSyncConfig();
     const ep = getSyncEndpoint(cfg);
     if (!ep || applyingRemoteSync) return;
+    if (!navigator.onLine) {
+      setSyncBadge('No Internet', 'badge-low', 'Saved on this phone. Will sync when back online.');
+      return;
+    }
     state._updatedAt = Date.now();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     const sheetsMode = isSheetsUrl(cfg.url);
@@ -1504,16 +1515,36 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(state)
         });
-    req.then(r => {
-      if (r.ok) {
-        setSyncBadge('Live Sync ON', 'badge-ok');
-        const info = document.getElementById('syncInfoLine');
-        if (info) info.textContent = 'Last synced: ' + nowTimeHHMMSS();
-      } else {
-        setSyncBadge('Sync Error', 'badge-out');
+    req.then(async r => {
+      if (!r.ok) {
+        if (r.status === 401 || r.status === 403) {
+          setSyncBadge('Permission Blocked', 'badge-out', 'HTTP ' + r.status + ': check Firebase rules or Apps Script access ("Anyone").');
+        } else {
+          setSyncBadge('Sync Error (' + r.status + ')', 'badge-out', 'Server returned HTTP ' + r.status + '.');
+        }
+        return;
       }
+      const txt = await r.text();
+      if (sheetsMode && /<html/i.test(txt)) {
+        setSyncBadge('Check Deploy: "Anyone"', 'badge-out', 'Google asked for login. In Apps Script Deploy → set "Who has access" to Anyone.');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(txt);
+        if (parsed && parsed.error) {
+          setSyncBadge(parsed.error, 'badge-out', 'Fix: ' + parsed.error + ' (match Store Code with STORE_KEY).');
+          return;
+        }
+      } catch (e) {}
+      syncFailCount = 0;
+      setSyncBadge(sheetsMode ? 'Sheets Sync ON' : 'Live Sync ON', 'badge-ok', 'Last synced: ' + nowTimeHHMMSS());
     }).catch(() => {
-      setSyncBadge('Offline (Queued)', 'badge-low');
+      syncFailCount++;
+      if (!navigator.onLine) {
+        setSyncBadge('No Internet', 'badge-low', 'Saved locally. Will sync when internet returns.');
+      } else if (syncFailCount >= 2) {
+        setSyncBadge('Connection Timeout', 'badge-low', 'Temporary slow response — retrying every 25s.');
+      }
     });
   }
 
@@ -1522,7 +1553,7 @@
     const ep = getSyncEndpoint(getSyncConfig());
     if (!ep) return;
     clearTimeout(syncPushTimer);
-    syncPushTimer = setTimeout(pushStateToCloud, 350);
+    syncPushTimer = setTimeout(pushStateToCloud, 600);
   }
 
   function applyRemoteState(remoteData) {
@@ -1545,25 +1576,60 @@
     const cfg = getSyncConfig();
     const ep = getSyncEndpoint(cfg);
     if (!ep) { setSyncBadge('Local Only', 'badge-low'); return; }
+    if (syncInFlight) return;
+    if (!navigator.onLine) {
+      setSyncBadge('No Internet', 'badge-low', 'Saved on this phone. Will sync automatically when online.');
+      return;
+    }
+    syncInFlight = true;
+    const sheetsMode = isSheetsUrl(cfg.url);
     try {
       const r = await fetch(ep);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const data = await r.json();
+      if (!r.ok) {
+        if (r.status === 401 || r.status === 403) {
+          setSyncBadge('Permission Blocked', 'badge-out', 'HTTP ' + r.status + ': check Firebase rules or Apps Script access ("Anyone").');
+        } else {
+          setSyncBadge('Sync Error (' + r.status + ')', 'badge-out', 'Server returned HTTP ' + r.status + '.');
+        }
+        return;
+      }
+      const txt = await r.text();
+      if (sheetsMode && /<html/i.test(txt)) {
+        setSyncBadge('Check Deploy: "Anyone"', 'badge-out', 'Google returned a login page. In Apps Script Deploy → set "Who has access" to Anyone.');
+        return;
+      }
+      let data = null;
+      try { data = JSON.parse(txt); } catch (e) {
+        setSyncBadge('Invalid Reply', 'badge-out', 'URL did not return JSON. Verify the deployed .../exec link.');
+        return;
+      }
+      if (data && data.error) {
+        setSyncBadge(data.error, 'badge-out', 'Fix: Store Code does not match STORE_KEY in your Apps Script.');
+        return;
+      }
+      syncFailCount = 0;
       if (data && Array.isArray(data.products)) {
         const remoteTs = Number(data._updatedAt || 0);
         const localTs = Number(state._updatedAt || 0);
         if (remoteTs >= localTs) applyRemoteState(data);
         else pushStateToCloud();
-        setSyncBadge('Live Sync ON', 'badge-ok');
+        setSyncBadge(sheetsMode ? 'Sheets Sync ON' : 'Live Sync ON', 'badge-ok', 'Last checked: ' + nowTimeHHMMSS());
       } else if (forcePushIfEmpty) {
         pushStateToCloud();
+      } else {
+        setSyncBadge(sheetsMode ? 'Sheets Sync ON' : 'Live Sync ON', 'badge-ok', 'Connected (empty sheet ready): ' + nowTimeHHMMSS());
       }
     } catch (e) {
-      setSyncBadge('Offline / Check URL', 'badge-out');
+      syncFailCount++;
+      if (!navigator.onLine) {
+        setSyncBadge('No Internet', 'badge-low', 'Saved locally. Will sync automatically when back online.');
+      } else if (syncFailCount >= 2) {
+        setSyncBadge('Slow / Check URL', 'badge-low', 'Could not reach server twice in a row — retrying every 25s.');
+      }
+    } finally {
+      syncInFlight = false;
     }
   }
-
-  let syncPollTimer = null;
 
   function startRealtimeListener() {
     if (syncEventSource) {
@@ -1579,11 +1645,11 @@
     if (!ep) return;
 
     if (isSheetsUrl(cfg.url)) {
-      // Google Sheets polling every 8 seconds while tab is visible
+      // Poll every 25 seconds (stops mobile flickering & rate-limit hiccups)
       setSyncBadge('Sheets Sync ON', 'badge-ok');
       syncPollTimer = setInterval(() => {
-        if (!document.hidden) pullStateFromCloud(false);
-      }, 8000);
+        if (!document.hidden && navigator.onLine) pullStateFromCloud(false);
+      }, 25000);
       return;
     }
 
@@ -1595,10 +1661,23 @@
           if (msg && msg.path === '/' && msg.data) applyRemoteState(msg.data);
         } catch (e) {}
       });
-      syncEventSource.onopen = () => setSyncBadge('Live Sync ON', 'badge-ok');
-      syncEventSource.onerror = () => setSyncBadge('Reconnecting...', 'badge-low');
+      syncEventSource.onopen = () => {
+        syncFailCount = 0;
+        setSyncBadge('Live Sync ON', 'badge-ok');
+      };
+      syncEventSource.onerror = () => {
+        if (!navigator.onLine) setSyncBadge('No Internet', 'badge-low');
+        else setSyncBadge('Reconnecting...', 'badge-low');
+      };
     } catch (e) {}
   }
+
+  window.addEventListener('online', () => {
+    if (getSyncEndpoint(getSyncConfig())) pullStateFromCloud(false);
+  });
+  window.addEventListener('offline', () => {
+    if (getSyncEndpoint(getSyncConfig())) setSyncBadge('No Internet', 'badge-low', 'Saved on this phone. Will sync when online.');
+  });
 
   function saveState() {
     if (!applyingRemoteSync) state._updatedAt = Date.now();
