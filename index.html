@@ -1501,7 +1501,7 @@
 
   async function fetchWithTimeout(url, options, ms) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms || 12000);
+    const timer = setTimeout(() => controller.abort(), ms || 20000);
     try {
       return await fetch(url, { ...(options || {}), signal: controller.signal, redirect: 'follow' });
     } finally {
@@ -1588,7 +1588,7 @@
     if (info) info.textContent = 'Updated live from staff: ' + nowTimeHHMMSS();
   }
 
-  async function pullStateFromCloud(forcePushIfEmpty, forcePull) {
+  async function pullStateFromCloud(forcePushIfEmpty, forcePull, isManualTest) {
     const cfg = getSyncConfig();
     const ep = getSyncEndpoint(cfg);
     if (!ep) { setSyncBadge('Local Only', 'badge-low'); return; }
@@ -1600,7 +1600,7 @@
     syncInFlight = true;
     const sheetsMode = isSheetsUrl(cfg.url);
     try {
-      const r = await fetchWithTimeout(ep, {}, 12000);
+      const r = await fetchWithTimeout(ep, {}, 20000);
       if (!r.ok) {
         if (r.status === 401 || r.status === 403) {
           setSyncBadge('Permission Blocked', 'badge-out', 'HTTP ' + r.status + ': check Firebase rules or Apps Script access ("Anyone").');
@@ -1637,10 +1637,13 @@
       }
     } catch (e) {
       syncFailCount++;
+      const reason = (e && e.name === 'AbortError')
+        ? 'Timed out after 20s (Apps Script was slow)'
+        : ((e && e.message) ? e.message : 'Network/CORS blocked');
       if (!navigator.onLine) {
         setSyncBadge('No Internet', 'badge-low', 'Saved locally. Will sync automatically when back online.');
-      } else if (syncFailCount >= 2) {
-        setSyncBadge('Slow / Check URL', 'badge-low', 'Could not reach server twice in a row — retrying every 25s.');
+      } else if (isManualTest || syncFailCount >= 2) {
+        setSyncBadge('Connection Failed', 'badge-out', 'Reason: ' + reason + '. Open the .../exec?key=... URL directly in Chrome to test.');
       }
     } finally {
       syncInFlight = false;
@@ -1665,7 +1668,7 @@
       setSyncBadge('Sheets Sync ON', 'badge-ok');
       syncPollTimer = setInterval(() => {
         if (!document.hidden && navigator.onLine) pullStateFromCloud(false);
-      }, 25000);
+      }, 30000);
       return;
     }
 
@@ -4609,12 +4612,8 @@
       syncInFlight = false;
       syncFailCount = 0;
       saveSyncConfig({ url, room });
-      setSyncBadge('Connecting...', 'badge-low', 'Checking connection (max 12s)...');
-      await pullStateFromCloud(true);
-      const badgeText = document.getElementById('syncStatusBadge').textContent;
-      if (badgeText === 'Connecting...') {
-        setSyncBadge('Ready', 'badge-ok', 'Sync configured.');
-      }
+      setSyncBadge('Connecting...', 'badge-low', 'Testing connection (please wait up to 20s)...');
+      await pullStateFromCloud(true, false, true);
       if (/Sync ON/i.test(document.getElementById('syncStatusBadge').textContent)) {
         startRealtimeListener();
         showToast('Live sync connected!');
