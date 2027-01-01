@@ -1934,6 +1934,17 @@
         const displayQtyLabel = isKg && item.qty < 1
           ? (Math.round(item.qty * 1000) + ' g')
           : (isL && item.qty < 1 ? (Math.round(item.qty * 1000) + ' ml') : (fmtQty(item.qty) + ' ' + esc(item.unit)));
+        const customWeightHtml = (isKg || isL)
+          ? '<div style="display:flex;align-items:center;gap:5px;margin-top:6px;">' +
+              '<input type="number" step="any" min="0.001" inputmode="decimal" class="qty-input" data-wt-input="' + esc(item.productId) + '" placeholder="' + (isKg ? 'Enter weight (e.g. 350)' : 'Enter volume (e.g. 150)') + '" style="flex:1;min-width:0;width:auto;height:30px;padding:4px 8px;font-size:12px;text-align:left;border:1px solid var(--border);border-radius:8px;background:var(--surface);">' +
+              '<select data-wt-unit="' + esc(item.productId) + '" style="height:30px;padding:0 6px;font-size:12px;font-weight:700;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);">' +
+                (isKg
+                  ? '<option value="g" selected>g</option><option value="kg">kg</option>'
+                  : '<option value="ml" selected>ml</option><option value="L">L</option>') +
+              '</select>' +
+              '<button type="button" class="pill active" data-wt-apply="' + esc(item.productId) + '" style="height:30px;min-height:30px;padding:0 11px;font-size:12px;font-weight:700;">Set</button>' +
+            '</div>'
+          : '';
         const presetHtml = isKg
           ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">' +
               '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.1" style="padding:3px 8px;min-height:26px;font-size:11px;">100g</button>' +
@@ -1941,13 +1952,13 @@
               '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.5" style="padding:3px 8px;min-height:26px;font-size:11px;">500g</button>' +
               '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.75" style="padding:3px 8px;min-height:26px;font-size:11px;">750g</button>' +
               '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="1" style="padding:3px 8px;min-height:26px;font-size:11px;">1kg</button>' +
-            '</div>'
+            '</div>' + customWeightHtml
           : (isL
             ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">' +
                 '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.25" style="padding:3px 8px;min-height:26px;font-size:11px;">250ml</button>' +
                 '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.5" style="padding:3px 8px;min-height:26px;font-size:11px;">500ml</button>' +
                 '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="1" style="padding:3px 8px;min-height:26px;font-size:11px;">1L</button>' +
-              '</div>'
+              '</div>' + customWeightHtml
             : '');
         return '<div class="list-item" style="flex-direction:column;align-items:stretch;">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
@@ -1970,6 +1981,31 @@
         if (!item) return;
         item.qty = Math.round(Number(b.dataset.val) * 1000) / 1000;
         renderSell();
+      }));
+      const applyCustomWeight = (pid) => {
+        const inp = cartItemsEl.querySelector('[data-wt-input="' + pid + '"]');
+        const unitSel = cartItemsEl.querySelector('[data-wt-unit="' + pid + '"]');
+        const item = cart.find(i => i.productId === pid);
+        if (!inp || !unitSel || !item) return;
+        const raw = Number(inp.value);
+        if (isNaN(raw) || raw <= 0) {
+          showToast('Enter a valid weight');
+          inp.focus();
+          return;
+        }
+        const u = unitSel.value;
+        const converted = (u === 'g' || u === 'ml') ? (raw / 1000) : raw;
+        item.qty = Math.round(converted * 1000) / 1000;
+        renderSell();
+      };
+      cartItemsEl.querySelectorAll('[data-wt-apply]').forEach(b => b.addEventListener('click', () => {
+        applyCustomWeight(b.dataset.wtApply);
+      }));
+      cartItemsEl.querySelectorAll('[data-wt-input]').forEach(inp => inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyCustomWeight(inp.dataset.wtInput);
+        }
       }));
       cartItemsEl.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => changeCartQty(b.dataset.dec, -1)));
       cartItemsEl.querySelectorAll('[data-qty]').forEach(inp => inp.addEventListener('change', () => {
