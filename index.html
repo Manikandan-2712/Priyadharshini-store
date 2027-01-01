@@ -878,7 +878,10 @@
             <div class="progress-bar"><div class="progress-fill" id="scanProgressFill"></div></div>
           </div>
           <div style="margin-top:10px;">
-            <button type="button" class="btn btn-secondary btn-sm btn-block" id="togglePasteBillBtn">Or Paste Bill Text (WhatsApp / Copy-Paste)</button>
+            <div class="grid-2">
+              <button type="button" class="btn btn-secondary btn-sm" id="togglePasteBillBtn">Paste / Dictate Bill</button>
+              <button type="button" class="btn btn-outline btn-sm" id="pasteLensBillBtn">Paste from Google Lens</button>
+            </div>
             <div id="pasteBillWrap" style="display:none;margin-top:8px;">
               <textarea id="pasteBillText" rows="4" placeholder="Example:&#10;Ponni Rice 25 52 1300&#10;Sunflower Oil 10 132 1320&#10;Toor Dal 5 kg 138"></textarea>
               <div class="row" style="margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" id="parsePasteBtn">Detect Items from Text</button><button type="button" class="mic-btn shrink" data-mic-target="pasteBillText" data-mic-append="1" aria-label="Speak bill items" title="Speak bill items"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>
@@ -1027,6 +1030,18 @@
         <div id="udhaarList"></div>
       </div>
 
+      <div class="card" style="border:1.5px solid #c7d2fe;background:#eef2ff;">
+        <div class="card-title">
+          <span>Gemini AI Photo Reader (Free)</span>
+          <span class="badge badge-low" id="geminiKeyBadge">Not Set</span>
+        </div>
+        <p class="text-muted" style="margin:0 0 8px;">Get a free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#4338ca;font-weight:700;">Google AI Studio</a> to read colorful English/தமிழ் product packets and handwritten bills accurately. Saved privately only on this phone.</p>
+        <div class="row">
+          <input type="password" id="geminiKeyInput" placeholder="Paste Gemini API key (AIza...)">
+          <button type="button" class="btn btn-primary btn-sm shrink" id="saveGeminiKeyBtn">Save Key</button>
+        </div>
+      </div>
+
       <div class="card" style="border:1.5px solid #99f6e4;background:#f0fdfa;">
         <div class="card-title">
           <span>Staff Real-Time Sync (Free)</span>
@@ -1164,10 +1179,13 @@
             <input type="file" id="prodGalleryInput" accept="image/*" style="display:none;">
           </label>
         </div>
-        <label class="btn btn-secondary btn-sm btn-block" style="margin:0;cursor:pointer;">
-          Or Use Phone Camera App
-          <input type="file" id="prodCamInput" accept="image/*" capture="environment" style="display:none;">
-        </label>
+        <div class="grid-2">
+          <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
+            Phone Camera
+            <input type="file" id="prodCamInput" accept="image/*" capture="environment" style="display:none;">
+          </label>
+          <button type="button" class="btn btn-secondary btn-sm" id="pasteLensProdBtn">Paste Lens Text</button>
+        </div>
         <div id="prodLiveCamBox" style="display:none;margin-top:8px;">
           <div class="cam-wrap">
             <video id="prodLiveCamVideo" class="cam-video" style="max-height:220px;" autoplay playsinline muted></video>
@@ -1320,6 +1338,21 @@
     <div class="grid-2">
       <button type="button" class="btn btn-primary" id="downloadBillJpgBtn">Download JPG</button>
       <button type="button" class="btn btn-accent" id="shareBillJpgBtn">Share / WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Entry Modal -->
+<div class="modal-backdrop" id="confirmDeleteModal">
+  <div class="modal">
+    <div class="card-title">
+      <span id="confirmDeleteTitle">Remove Entry?</span>
+      <button class="btn btn-secondary btn-sm" id="cancelDeleteEntryBtn" type="button">Cancel</button>
+    </div>
+    <p id="confirmDeleteDesc" class="text-muted" style="font-size:14px;line-height:1.5;margin-top:0;"></p>
+    <div class="row">
+      <button type="button" class="btn btn-secondary" id="cancelDeleteEntryBtn2">Keep It</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteEntryBtn">Yes, Remove</button>
     </div>
   </div>
 </div>
@@ -1835,13 +1868,16 @@
     } else {
       rsEl.innerHTML = tSales.slice().reverse().slice(0, 8).map(s => {
         const itemSummary = s.items.map(i => fmtQty(i.qty) + ' ' + i.name).join(', ');
-        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(itemSummary) + '</div><div class="item-meta">' + esc(formatTime12Hr(s.time)) + ' &bull; ' + esc(s.mode) + (s.customer ? ' (' + esc(s.customer) + ')' : '') + '</div></div><div class="item-right" style="display:flex;align-items:center;gap:6px;"><strong>' + fmt(s.total) + '</strong><button type="button" class="btn btn-outline btn-sm" data-jpg-sale="' + esc(s.id) + '" style="min-height:28px;padding:3px 8px;font-size:11px;">JPG</button></div></div>';
+        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(itemSummary) + '</div><div class="item-meta">' + esc(formatTime12Hr(s.time)) + ' &bull; ' + esc(s.mode) + (s.customer ? ' (' + esc(s.customer) + ')' : '') + '</div></div><div class="item-right" style="display:flex;align-items:center;gap:6px;"><strong>' + fmt(s.total) + '</strong><button type="button" class="btn btn-outline btn-sm" data-jpg-sale="' + esc(s.id) + '" style="min-height:28px;padding:3px 8px;font-size:11px;">JPG</button><button type="button" class="btn btn-danger btn-sm" data-del-sale="' + esc(s.id) + '" style="min-height:28px;padding:3px 8px;font-size:13px;" title="Delete bill">&times;</button></div></div>';
       }).join('');
       rsEl.querySelectorAll('[data-jpg-sale]').forEach(b => {
         b.addEventListener('click', () => {
           const sale = state.sales.find(x => x.id === b.dataset.jpgSale);
           if (sale) openBillJpgModal(sale);
         });
+      });
+      rsEl.querySelectorAll('[data-del-sale]').forEach(b => {
+        b.addEventListener('click', () => askDeleteEntry('sale', b.dataset.delSale));
       });
     }
   }
@@ -1893,19 +1929,48 @@
     } else {
       footer.style.display = 'block';
       cartItemsEl.innerHTML = cart.map(item => {
-        return '<div class="list-item">' +
-          '<div class="item-info"><div class="item-name">' + esc(item.name) + '</div>' +
-          '<div class="item-meta">' + fmt(item.price) + '/' + esc(item.unit) + '</div></div>' +
-          '<div class="qty-ctrl">' +
-            '<button type="button" class="qty-btn" data-dec="' + esc(item.productId) + '">−</button>' +
-            '<input type="number" step="any" min="0.1" class="qty-input" data-qty="' + esc(item.productId) + '" value="' + fmtQty(item.qty) + '">' +
-            '<button type="button" class="qty-btn" data-inc="' + esc(item.productId) + '">+</button>' +
+        const isKg = item.unit === 'kg';
+        const isL = item.unit === 'L';
+        const displayQtyLabel = isKg && item.qty < 1
+          ? (Math.round(item.qty * 1000) + ' g')
+          : (isL && item.qty < 1 ? (Math.round(item.qty * 1000) + ' ml') : (fmtQty(item.qty) + ' ' + esc(item.unit)));
+        const presetHtml = isKg
+          ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">' +
+              '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.1" style="padding:3px 8px;min-height:26px;font-size:11px;">100g</button>' +
+              '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.25" style="padding:3px 8px;min-height:26px;font-size:11px;">250g</button>' +
+              '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.5" style="padding:3px 8px;min-height:26px;font-size:11px;">500g</button>' +
+              '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.75" style="padding:3px 8px;min-height:26px;font-size:11px;">750g</button>' +
+              '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="1" style="padding:3px 8px;min-height:26px;font-size:11px;">1kg</button>' +
+            '</div>'
+          : (isL
+            ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">' +
+                '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.25" style="padding:3px 8px;min-height:26px;font-size:11px;">250ml</button>' +
+                '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="0.5" style="padding:3px 8px;min-height:26px;font-size:11px;">500ml</button>' +
+                '<button type="button" class="pill" data-set-qty="' + esc(item.productId) + '" data-val="1" style="padding:3px 8px;min-height:26px;font-size:11px;">1L</button>' +
+              '</div>'
+            : '');
+        return '<div class="list-item" style="flex-direction:column;align-items:stretch;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<div class="item-info"><div class="item-name">' + esc(item.name) + '</div>' +
+            '<div class="item-meta">' + fmt(item.price) + '/' + esc(item.unit) + ' &bull; <strong>' + displayQtyLabel + '</strong></div></div>' +
+            '<div class="qty-ctrl">' +
+              '<button type="button" class="qty-btn" data-dec="' + esc(item.productId) + '">−</button>' +
+              '<input type="number" step="any" min="0.01" class="qty-input" data-qty="' + esc(item.productId) + '" value="' + fmtQty(item.qty) + '">' +
+              '<button type="button" class="qty-btn" data-inc="' + esc(item.productId) + '">+</button>' +
+            '</div>' +
+            '<div class="item-right" style="min-width:60px;"><strong>' + fmt(item.qty * item.price) + '</strong></div>' +
           '</div>' +
-          '<div class="item-right" style="min-width:60px;"><strong>' + fmt(item.qty * item.price) + '</strong></div>' +
+          presetHtml +
         '</div>';
       }).join('');
 
       cartItemsEl.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => changeCartQty(b.dataset.inc, 1)));
+      cartItemsEl.querySelectorAll('[data-set-qty]').forEach(b => b.addEventListener('click', () => {
+        const item = cart.find(i => i.productId === b.dataset.setQty);
+        if (!item) return;
+        item.qty = Math.round(Number(b.dataset.val) * 1000) / 1000;
+        renderSell();
+      }));
       cartItemsEl.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => changeCartQty(b.dataset.dec, -1)));
       cartItemsEl.querySelectorAll('[data-qty]').forEach(inp => inp.addEventListener('change', () => {
         const val = Number(inp.value);
@@ -1973,7 +2038,7 @@
     // Deduct stock
     cart.forEach(item => {
       const p = state.products.find(x => x.id === item.productId);
-      if (p) p.stock = Math.max(0, Math.round((Number(p.stock) - item.qty) * 100) / 100);
+      if (p) p.stock = Math.max(0, Math.round((Number(p.stock) - item.qty) * 1000) / 1000);
     });
 
     state.sales.push({
@@ -2174,7 +2239,7 @@
       pHist.innerHTML = '<div class="empty">No purchases recorded yet.</div>';
     } else {
       pHist.innerHTML = state.purchases.slice().reverse().slice(0, 12).map(pu => {
-        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(pu.name) + ' (+' + fmtQty(pu.qty) + ' ' + esc(pu.unit) + ')</div><div class="item-meta">' + formatDateDisplay(pu.date) + ' &bull; ' + esc(pu.mode) + (pu.supplier ? ' &bull; ' + esc(pu.supplier) : '') + '</div></div><div class="item-right"><strong>' + fmt(pu.total) + '</strong></div></div>';
+        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(pu.name) + ' (+' + fmtQty(pu.qty) + ' ' + esc(pu.unit) + ')</div><div class="item-meta">' + formatDateDisplay(pu.date) + ' &bull; ' + esc(pu.mode) + (pu.supplier ? ' &bull; ' + esc(pu.supplier) : '') + '</div></div><div class="item-right" style="display:flex;align-items:center;gap:6px;"><strong>' + fmt(pu.total) + '</strong><button type="button" class="btn btn-danger btn-sm" data-del-pur="' + esc(pu.id) + '" style="min-height:28px;padding:3px 8px;font-size:13px;" title="Delete purchase">&times;</button></div></div>';
       }).join('');
     }
 
@@ -2183,9 +2248,15 @@
       eHist.innerHTML = '<div class="empty">No expenses recorded yet.</div>';
     } else {
       eHist.innerHTML = state.expenses.slice().reverse().slice(0, 12).map(ex => {
-        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(ex.category) + '</div><div class="item-meta">' + formatDateDisplay(ex.date) + ' &bull; ' + esc(ex.mode) + (ex.note ? ' &bull; ' + esc(ex.note) : '') + '</div></div><div class="item-right"><strong class="text-neg">−' + fmt(ex.amount) + '</strong></div></div>';
+        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(ex.category) + '</div><div class="item-meta">' + formatDateDisplay(ex.date) + ' &bull; ' + esc(ex.mode) + (ex.note ? ' &bull; ' + esc(ex.note) : '') + '</div></div><div class="item-right" style="display:flex;align-items:center;gap:6px;"><strong class="text-neg">−' + fmt(ex.amount) + '</strong><button type="button" class="btn btn-danger btn-sm" data-del-exp="' + esc(ex.id) + '" style="min-height:28px;padding:3px 8px;font-size:13px;" title="Delete expense">&times;</button></div></div>';
       }).join('');
+      eHist.querySelectorAll('[data-del-exp]').forEach(b => {
+        b.addEventListener('click', () => askDeleteEntry('expense', b.dataset.delExp));
+      });
     }
+    pHist.querySelectorAll('[data-del-pur]').forEach(b => {
+      b.addEventListener('click', () => askDeleteEntry('purchase', b.dataset.delPur));
+    });
   }
 
   function updatePurPreview() {
@@ -2290,8 +2361,9 @@
       udhaarEl.innerHTML = '<div class="empty" style="padding:10px;">No pending customer credit.</div>';
     } else {
       udhaarEl.innerHTML = pending.map(s => {
-        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(s.customer || 'Customer') + '</div><div class="item-meta">' + formatDateDisplay(s.date) + ' &bull; ' + fmt(s.total) + '</div></div><button type="button" class="btn btn-accent btn-sm" data-settle="' + esc(s.id) + '">Mark Paid</button></div>';
+        return '<div class="list-item"><div class="item-info"><div class="item-name">' + esc(s.customer || 'Customer') + '</div><div class="item-meta">' + formatDateDisplay(s.date) + ' &bull; ' + fmt(s.total) + '</div></div><div style="display:flex;gap:5px;flex-shrink:0;"><button type="button" class="btn btn-accent btn-sm" data-settle="' + esc(s.id) + '">Mark Paid</button><button type="button" class="btn btn-danger btn-sm" data-del-udhaar="' + esc(s.id) + '" style="min-height:34px;padding:4px 8px;font-size:13px;" title="Delete credit bill">&times;</button></div></div>';
       }).join('');
+      udhaarEl.querySelectorAll('[data-del-udhaar]').forEach(b => b.addEventListener('click', () => askDeleteEntry('sale', b.dataset.delUdhaar)));
       udhaarEl.querySelectorAll('[data-settle]').forEach(b => b.addEventListener('click', () => {
         const s = state.sales.find(x => x.id === b.dataset.settle);
         if (s) {
@@ -2518,6 +2590,99 @@
   // -------- BILL SCANNER (FREE CLIENT-SIDE OCR + SMART PARSER) --------
   let scanItems = [];
   let scanImageData = null;
+
+  // -------- GEMINI AI VISION READER (OPTIONAL FREE USER API KEY) --------
+  const GEMINI_KEY_STORAGE = 'priya_gemini_key_v1';
+  function getGeminiKey() {
+    try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+  }
+  function updateGeminiBadge() {
+    const badge = document.getElementById('geminiKeyBadge');
+    const has = !!getGeminiKey();
+    if (badge) {
+      badge.textContent = has ? 'AI Ready' : 'Not Set';
+      badge.className = 'badge ' + (has ? 'badge-ok' : 'badge-low');
+    }
+  }
+
+  function resizeForGemini(dataUrl) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1024;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const scale = maxDim / Math.max(w, h);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        }
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  async function callGeminiVision(dataUrl, promptText) {
+    const key = getGeminiKey();
+    if (!key) return null;
+    const resized = await resizeForGemini(dataUrl);
+    const match = String(resized || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) return null;
+    const mimeType = match[1];
+    const base64Data = match[2];
+
+    // Active December 2026 Gemini API models (gemini-2.0-flash is shut down)
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'];
+    let lastErr = 'Request failed';
+    for (let i = 0; i < models.length; i++) {
+      const model = models[i];
+      try {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key);
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        if (!resp.ok) {
+          let errMsg = 'HTTP ' + resp.status;
+          try {
+            const eJson = await resp.json();
+            if (eJson && eJson.error && eJson.error.message) errMsg += ': ' + eJson.error.message.slice(0, 80);
+          } catch (e) {}
+          lastErr = errMsg;
+          // If API key itself is invalid (400/403 API key invalid), stop retrying models
+          if (resp.status === 403 || /api.?key/i.test(errMsg)) throw new Error(errMsg);
+          continue;
+        }
+        const data = await resp.json();
+        const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+        if (!raw) { lastErr = 'Empty AI reply'; continue; }
+        // Strip markdown ```json fences if returned
+        const cleanJson = String(raw).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        return JSON.parse(cleanJson);
+      } catch (e) {
+        lastErr = e.message || lastErr;
+        if (/api.?key|HTTP 403/i.test(lastErr)) throw e;
+      }
+    }
+    throw new Error(lastErr);
+  }
 
   function normName(s) {
     return String(s || '').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g, ' ').trim();
@@ -2939,7 +3104,7 @@
     fill.style.width = '5%';
     statusTxt.textContent = 'Starting free OCR scanner...';
 
-    if (typeof window.Tesseract === 'undefined') {
+    if (!getGeminiKey() && typeof window.Tesseract === 'undefined') {
       statusTxt.textContent = 'Scanner needs internet the first time to load. Please check your connection or use Paste Bill Text below.';
       fill.style.width = '0%';
       showToast('Connect to internet to scan bill photo');
@@ -2949,6 +3114,42 @@
     const btn = document.getElementById('runScanBtn');
     btn.disabled = true;
     try {
+      // 1. Prefer Gemini AI Vision when user has saved a free API key (much higher accuracy on Tamil & handwritten bills!)
+      if (getGeminiKey() && navigator.onLine) {
+        statusTxt.textContent = 'Reading bill with Gemini AI...';
+        fill.style.width = '50%';
+        try {
+          const prompt = 'Extract all purchased grocery line items from this Indian wholesaler bill image (printed or handwritten, English or Tamil). Ignore headers, totals, GST summary, phone numbers, dates. Return strictly a JSON array of objects with keys: "name" (string, concise product name preserving brand/Tamil if shown), "qty" (number), "unit" (one of "pcs","kg","g","L","pkt","dozen"), "cost" (number, buying price PER SINGLE UNIT in INR; if only line total is shown divide by qty). Example: [{"name":"Ponni Rice","qty":25,"unit":"kg","cost":52}]';
+          const aiRows = await callGeminiVision(scanImageData, prompt);
+          if (Array.isArray(aiRows) && aiRows.length) {
+            scanItems = aiRows.filter(r => r && r.name && Number(r.cost) > 0).map(r => {
+              const nm = String(r.name).trim();
+              const matchId = findBestProductMatch(nm);
+              const matchedProd = matchId ? state.products.find(p => p.id === matchId) : null;
+              const q = Math.round((Number(r.qty) || 1) * 100) / 100;
+              const c = Math.round((Number(r.cost) || 0) * 100) / 100;
+              return {
+                id: uid(),
+                selected: true,
+                productId: matchId,
+                name: matchedProd ? matchedProd.name : nm,
+                unit: matchedProd ? matchedProd.unit : normalizeUnit(r.unit || '', nm),
+                qty: q > 0 ? q : 1,
+                cost: c,
+                sellPrice: matchedProd ? Number(matchedProd.price) : 0
+              };
+            });
+            fill.style.width = '100%';
+            statusTxt.textContent = 'Gemini AI detected ' + scanItems.length + ' items! Review & edit below.';
+            document.getElementById('scanRawText').textContent = JSON.stringify(aiRows, null, 2);
+            renderScanReview();
+            showToast('Gemini AI read ' + scanItems.length + ' items!');
+            return;
+          }
+        } catch (aiErr) {
+          statusTxt.textContent = 'Gemini AI unavailable (' + aiErr.message + '), trying backup OCR...';
+        }
+      }
       const ocrLang = (document.getElementById('scanLangSelect') && document.getElementById('scanLangSelect').value) || 'eng+tam';
       statusTxt.textContent = (ocrLang.includes('tam') ? 'Loading Tamil + English reader... ' : 'Loading reader... ');
       const res = await window.Tesseract.recognize(scanImageData, ocrLang, {
@@ -3817,6 +4018,40 @@
     status.style.display = 'block';
     choices.innerHTML = '';
 
+    // 1. Prefer Gemini AI Vision when API key is configured (far more accurate on colorful English/Tamil packets!)
+    if (getGeminiKey() && navigator.onLine) {
+      status.textContent = state.lang === 'ta' ? 'Gemini AI பொருள் பெயரைப் படிக்கிறது...' : 'Reading packet with Gemini AI...';
+      try {
+        const ocrLangEl = document.getElementById('prodOcrLang');
+        const pref = (ocrLangEl && ocrLangEl.value) ? ocrLangEl.value : 'eng';
+        const langInstr = pref === 'tam' ? 'Prefer Tamil script for the product name if visible.' : (pref === 'eng' ? 'Use clean English for the product name.' : 'Include English or Tamil clearly.');
+        const prompt = 'Identify this grocery store product from the photo. ' + langInstr + ' Return strictly a JSON object with keys: "name" (string: concise Brand + Product Name + size if visible), "unit" (one of "pcs","kg","g","L","pkt","dozen"), "mrp" (number, MRP or selling price printed on packet in INR, or 0 if not visible), "alternatives" (array of up to 3 short alternative names).';
+        const info = await callGeminiVision(imgData, prompt);
+        if (info && info.name) {
+          document.getElementById('prodName').value = String(info.name).trim();
+          if (info.unit) document.getElementById('prodUnit').value = normalizeUnit(info.unit, info.name);
+          if (Number(info.mrp) > 0) document.getElementById('prodPrice').value = Number(info.mrp);
+          status.textContent = 'Gemini AI filled: ' + info.name;
+          const alts = Array.isArray(info.alternatives) ? info.alternatives : [];
+          if (alts.length) {
+            choices.innerHTML = alts.map(line =>
+              '<button type="button" class="pill" style="font-size:11px;padding:4px 9px;min-height:28px;">' + esc(line) + '</button>'
+            ).join('');
+            choices.querySelectorAll('button').forEach(btn => {
+              btn.addEventListener('click', () => {
+                document.getElementById('prodName').value = btn.textContent;
+                showToast('Name set: ' + btn.textContent);
+              });
+            });
+          }
+          showToast('AI detected: ' + info.name);
+          return;
+        }
+      } catch (aiErr) {
+        status.textContent = 'Gemini AI error (' + aiErr.message + ') — falling back to backup OCR...';
+      }
+    }
+
     if (typeof window.Tesseract === 'undefined') {
       status.textContent = 'Reader needs internet once to load. Please type or use the mic button below.';
       showToast('Connect to internet to read packet label');
@@ -4481,7 +4716,8 @@
     let y = headerH + tableHeadH + 22;
     items.forEach(item => {
       const nm = String(item.name || '').slice(0, 25);
-      const qStr = fmtQty(item.qty) + ' ' + (item.unit || '') + ' × ₹' + Number(item.price || 0);
+      const qDisp = (item.unit === 'kg' && item.qty < 1) ? (Math.round(item.qty * 1000) + ' g') : ((item.unit === 'L' && item.qty < 1) ? (Math.round(item.qty * 1000) + ' ml') : (fmtQty(item.qty) + ' ' + (item.unit || '')));
+      const qStr = qDisp + ' × ₹' + Number(item.price || 0) + (item.qty < 1 && (item.unit === 'kg' || item.unit === 'L') ? '/' + item.unit : '');
       const amt = '₹' + (Math.round(Number(item.qty || 0) * Number(item.price || 0) * 100) / 100).toLocaleString('en-IN');
 
       ctx.fillStyle = '#0f172a';
@@ -4587,6 +4823,74 @@
     }
   });
 
+  // -------- DELETE WRONG ENTRIES (BILLS, PURCHASES, EXPENSES) WITH STOCK REVERSAL --------
+  let pendingDelete = null;
+
+  function askDeleteEntry(type, id) {
+    let title = 'Remove Entry?';
+    let desc = '';
+    if (type === 'sale') {
+      const s = state.sales.find(x => x.id === id);
+      if (!s) return;
+      const itemTxt = (s.items || []).map(i => fmtQty(i.qty) + ' ' + i.name).join(', ');
+      title = 'Remove Bill?';
+      desc = 'Delete bill ' + fmt(s.total) + ' (' + (itemTxt || s.mode) + ')? Sold item quantities will automatically be added back to Stock.';
+    } else if (type === 'purchase') {
+      const p = state.purchases.find(x => x.id === id);
+      if (!p) return;
+      title = 'Remove Purchase Entry?';
+      desc = 'Delete purchase of ' + fmtQty(p.qty) + ' ' + p.unit + ' ' + p.name + ' (' + fmt(p.total) + ')? This quantity will automatically be removed from Stock.';
+    } else if (type === 'expense') {
+      const ex = state.expenses.find(x => x.id === id);
+      if (!ex) return;
+      title = 'Remove Expense?';
+      desc = 'Delete expense "' + ex.category + '" of ' + fmt(ex.amount) + (ex.note ? ' (' + ex.note + ')' : '') + '? Profit & Loss will recalculate immediately.';
+    } else {
+      return;
+    }
+    pendingDelete = { type, id };
+    document.getElementById('confirmDeleteTitle').textContent = title;
+    document.getElementById('confirmDeleteDesc').textContent = desc;
+    document.getElementById('confirmDeleteModal').classList.add('open');
+  }
+
+  function closeDeleteModal() {
+    pendingDelete = null;
+    document.getElementById('confirmDeleteModal').classList.remove('open');
+  }
+
+  document.getElementById('cancelDeleteEntryBtn').addEventListener('click', closeDeleteModal);
+  document.getElementById('cancelDeleteEntryBtn2').addEventListener('click', closeDeleteModal);
+  document.getElementById('confirmDeleteEntryBtn').addEventListener('click', () => {
+    if (!pendingDelete) return;
+    const { type, id } = pendingDelete;
+    if (type === 'sale') {
+      const s = state.sales.find(x => x.id === id);
+      if (s && Array.isArray(s.items)) {
+        s.items.forEach(item => {
+          const prod = state.products.find(p => p.id === item.productId || normName(p.name) === normName(item.name));
+          if (prod) prod.stock = Math.round((Number(prod.stock || 0) + Number(item.qty || 0)) * 100) / 100;
+        });
+      }
+      state.sales = state.sales.filter(x => x.id !== id);
+      showToast('Bill removed & stock restored!');
+    } else if (type === 'purchase') {
+      const pu = state.purchases.find(x => x.id === id);
+      if (pu) {
+        const prod = state.products.find(p => p.id === pu.productId || normName(p.name) === normName(pu.name));
+        if (prod) prod.stock = Math.max(0, Math.round((Number(prod.stock || 0) - Number(pu.qty || 0)) * 100) / 100);
+      }
+      state.purchases = state.purchases.filter(x => x.id !== id);
+      showToast('Purchase removed & stock adjusted!');
+    } else if (type === 'expense') {
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      showToast('Expense removed!');
+    }
+    closeDeleteModal();
+    saveState();
+    renderAll();
+  });
+
   if (!state.storeName || state.storeName === 'My Grocery Store') state.storeName = 'Priyadharshini store';
   if (!state.whatsapp) state.whatsapp = '+91 9092791347';
   if (!state.address) state.address = 'கடை எண் 18/1, விநாயகர் நகர், NGO காலனி, பெருமாள்புரம், திருநெல்வேலி-7';
@@ -4659,6 +4963,87 @@
       pullStateFromCloud(false);
       startRealtimeListener();
     }
+  })();
+
+  // -------- ONE-TAP PASTE FROM GOOGLE LENS --------
+  async function readClipboardOrFallback(fallbackOpenFn) {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim()) return txt.trim();
+      } catch (e) {}
+    }
+    if (typeof fallbackOpenFn === 'function') fallbackOpenFn();
+    return '';
+  }
+
+  document.getElementById('pasteLensProdBtn').addEventListener('click', async () => {
+    const txt = await readClipboardOrFallback(() => {
+      showToast('Copy text in Google Lens first, then long-press Item Name → Paste');
+      const inp = document.getElementById('prodName');
+      if (inp) inp.focus();
+    });
+    if (!txt) return;
+    const info = extractProductDetailsFromText(txt);
+    const status = document.getElementById('prodScanStatus');
+    const choices = document.getElementById('prodScanChoices');
+    if (info.bestName) document.getElementById('prodName').value = info.bestName;
+    if (info.unit) document.getElementById('prodUnit').value = info.unit;
+    if (info.mrp > 0) document.getElementById('prodPrice').value = info.mrp;
+    if (status) {
+      status.style.display = 'block';
+      status.textContent = info.bestName
+        ? 'Pasted from Lens! Tap any line below to switch:'
+        : 'Pasted text — tap a line below or edit Item Name:';
+    }
+    if (choices && info.candidates.length) {
+      choices.innerHTML = info.candidates.map(line =>
+        '<button type="button" class="pill" style="font-size:11px;padding:4px 9px;min-height:28px;">' + esc(line) + '</button>'
+      ).join('');
+      choices.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('prodName').value = btn.textContent;
+          showToast('Name set: ' + btn.textContent);
+        });
+      });
+    }
+    showToast(info.bestName ? ('Filled: ' + info.bestName) : 'Lens text pasted');
+  });
+
+  document.getElementById('pasteLensBillBtn').addEventListener('click', async () => {
+    const txt = await readClipboardOrFallback(() => {
+      document.getElementById('pasteBillWrap').style.display = 'block';
+      document.getElementById('pasteBillText').focus();
+      showToast('Long-press the text box → Paste your Google Lens text');
+    });
+    if (!txt) return;
+    document.getElementById('pasteBillWrap').style.display = 'block';
+    document.getElementById('pasteBillText').value = txt;
+    document.getElementById('scanRawText').textContent = txt;
+    const parsed = parseBillText(txt);
+    if (parsed.length) {
+      scanItems = parsed;
+      renderScanReview();
+      showToast('Detected ' + parsed.length + ' items from Google Lens text!');
+    } else {
+      showToast('Text pasted! Check lines and tap Detect Items.');
+    }
+  });
+
+  (function initGeminiKeyUi() {
+    const inp = document.getElementById('geminiKeyInput');
+    if (inp) inp.value = getGeminiKey();
+    updateGeminiBadge();
+    const btn = document.getElementById('saveGeminiKeyBtn');
+    if (btn) btn.addEventListener('click', () => {
+      const val = (inp.value || '').trim();
+      try {
+        if (val) localStorage.setItem(GEMINI_KEY_STORAGE, val);
+        else localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (e) {}
+      updateGeminiBadge();
+      showToast(val ? 'Gemini AI Reader enabled!' : 'Gemini API key cleared');
+    });
   })();
 
   setupHomeScreenApp();
