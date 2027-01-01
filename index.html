@@ -2027,7 +2027,7 @@
       }));
 
       const subtotal = Math.round(cart.reduce((a, i) => a + (Number(i.qty) * Number(i.price)), 0) * 100) / 100;
-      const total = Math.round(subtotal);
+      const total = Math.ceil(Number(subtotal.toFixed(2)) - 1e-9);
       const roundOff = Math.round((total - subtotal) * 100) / 100;
       const srEl = document.getElementById('cartSubRound');
       if (srEl) {
@@ -2081,7 +2081,7 @@
     const mode = document.getElementById('saleMode').value;
     const customer = (document.getElementById('creditCustomer').value || '').trim();
     const subtotal = Math.round(cart.reduce((a, i) => a + i.qty * i.price, 0) * 100) / 100;
-    const total = Math.round(subtotal);
+    const total = Math.ceil(Number(subtotal.toFixed(2)) - 1e-9);
     const roundOff = Math.round((total - subtotal) * 100) / 100;
     const cost = cart.reduce((a, i) => a + i.qty * i.cost, 0);
     const now = new Date();
