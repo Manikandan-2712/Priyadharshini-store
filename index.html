@@ -2028,12 +2028,12 @@
 
       const subtotal = Math.round(cart.reduce((a, i) => a + (Number(i.qty) * Number(i.price)), 0) * 100) / 100;
       const total = Math.ceil(Number(subtotal.toFixed(2)) - 1e-9);
-      const roundOff = Math.round((total - subtotal) * 100) / 100;
+      const roundOff = Math.max(0, Math.round((total - subtotal) * 100) / 100);
       const srEl = document.getElementById('cartSubRound');
       if (srEl) {
         srEl.textContent = roundOff === 0
           ? 'Total Bill'
-          : ('Sub ' + fmt(subtotal) + ' • Round ' + (roundOff > 0 ? '+' : '−') + fmt(Math.abs(roundOff)));
+          : ('Sub ' + fmt(subtotal) + ' • Round +' + fmt(roundOff));
       }
       document.getElementById('cartTotal').textContent = fmt(total);
     }
@@ -2082,7 +2082,7 @@
     const customer = (document.getElementById('creditCustomer').value || '').trim();
     const subtotal = Math.round(cart.reduce((a, i) => a + i.qty * i.price, 0) * 100) / 100;
     const total = Math.ceil(Number(subtotal.toFixed(2)) - 1e-9);
-    const roundOff = Math.round((total - subtotal) * 100) / 100;
+    const roundOff = Math.max(0, Math.round((total - subtotal) * 100) / 100);
     const cost = cart.reduce((a, i) => a + i.qty * i.cost, 0);
     const now = new Date();
     const timeStr = nowTimeHHMMSS();
@@ -4658,8 +4658,8 @@
     const headerH = 186;
     const tableHeadH = 36;
     const subVal = sale.subtotal !== undefined ? Number(sale.subtotal) : Number(sale.total || 0);
-    const roVal = sale.roundOff !== undefined ? Number(sale.roundOff) : Math.round((Number(sale.total || 0) - subVal) * 100) / 100;
-    const hasRound = Math.abs(roVal) >= 0.01;
+    const roVal = Math.max(0, sale.roundOff !== undefined ? Number(sale.roundOff) : Math.round((Number(sale.total || 0) - subVal) * 100) / 100);
+    const hasRound = roVal >= 0.01;
     const footerH = hasRound ? 172 : 128;
     const H = headerH + tableHeadH + Math.max(1, items.length) * rowH + footerH;
 
@@ -4815,7 +4815,7 @@
       ctx.textAlign = 'left';
       ctx.fillText('Round Off', pad, ftY + 38);
       ctx.textAlign = 'right';
-      ctx.fillText((roVal > 0 ? '+' : '−') + fmt(Math.abs(roVal)), W - pad, ftY + 38);
+      ctx.fillText('+' + fmt(roVal), W - pad, ftY + 38);
       ftY += 44;
     }
 
