@@ -760,7 +760,7 @@
           <div class="divider"></div>
           <div class="row" style="margin-bottom:8px;">
             <div>
-              <span class="text-muted">Total Bill</span>
+              <span class="text-muted" id="cartSubRound">Total Bill</span>
               <div style="font-size:22px;font-weight:800;color:var(--primary-dark);" id="cartTotal">₹0</div>
             </div>
             <div style="flex:1.2;">
@@ -1984,7 +1984,15 @@
         renderSell();
       }));
 
-      const total = cart.reduce((a, i) => a + (Number(i.qty) * Number(i.price)), 0);
+      const subtotal = Math.round(cart.reduce((a, i) => a + (Number(i.qty) * Number(i.price)), 0) * 100) / 100;
+      const total = Math.round(subtotal);
+      const roundOff = Math.round((total - subtotal) * 100) / 100;
+      const srEl = document.getElementById('cartSubRound');
+      if (srEl) {
+        srEl.textContent = roundOff === 0
+          ? 'Total Bill'
+          : ('Sub ' + fmt(subtotal) + ' • Round ' + (roundOff > 0 ? '+' : '−') + fmt(Math.abs(roundOff)));
+      }
       document.getElementById('cartTotal').textContent = fmt(total);
     }
 
@@ -2030,7 +2038,9 @@
     if (!cart.length) return;
     const mode = document.getElementById('saleMode').value;
     const customer = (document.getElementById('creditCustomer').value || '').trim();
-    const total = cart.reduce((a, i) => a + i.qty * i.price, 0);
+    const subtotal = Math.round(cart.reduce((a, i) => a + i.qty * i.price, 0) * 100) / 100;
+    const total = Math.round(subtotal);
+    const roundOff = Math.round((total - subtotal) * 100) / 100;
     const cost = cart.reduce((a, i) => a + i.qty * i.cost, 0);
     const now = new Date();
     const timeStr = nowTimeHHMMSS();
@@ -2048,7 +2058,9 @@
       mode,
       customer: mode === 'Credit' ? (customer || 'Walk-in Credit') : '',
       settled: mode !== 'Credit',
-      total: Math.round(total * 100) / 100,
+      subtotal,
+      roundOff,
+      total,
       cost: Math.round(cost * 100) / 100,
       items: cart.map(i => ({ ...i }))
     });
@@ -4603,7 +4615,10 @@
     const rowH = 36;
     const headerH = 186;
     const tableHeadH = 36;
-    const footerH = 128;
+    const subVal = sale.subtotal !== undefined ? Number(sale.subtotal) : Number(sale.total || 0);
+    const roVal = sale.roundOff !== undefined ? Number(sale.roundOff) : Math.round((Number(sale.total || 0) - subVal) * 100) / 100;
+    const hasRound = Math.abs(roVal) >= 0.01;
+    const footerH = hasRound ? 172 : 128;
     const H = headerH + tableHeadH + Math.max(1, items.length) * rowH + footerH;
 
     const c = document.createElement('canvas');
@@ -4746,34 +4761,50 @@
     ctx.lineTo(W - pad, totLineY);
     ctx.stroke();
 
+    let ftY = totLineY;
+    if (hasRound) {
+      ctx.font = '13px "Segoe UI", Roboto, Arial, sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'left';
+      ctx.fillText('Subtotal', pad, ftY + 20);
+      ctx.textAlign = 'right';
+      ctx.fillText(fmt(subVal), W - pad, ftY + 20);
+
+      ctx.textAlign = 'left';
+      ctx.fillText('Round Off', pad, ftY + 38);
+      ctx.textAlign = 'right';
+      ctx.fillText((roVal > 0 ? '+' : '−') + fmt(Math.abs(roVal)), W - pad, ftY + 38);
+      ftY += 44;
+    }
+
     // Grand Total
     ctx.fillStyle = '#0f766e';
     ctx.font = 'bold 23px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('TOTAL', pad, totLineY + 34);
+    ctx.fillText('TOTAL', pad, ftY + 34);
     ctx.textAlign = 'right';
-    ctx.fillText(fmt(sale.total), W - pad, totLineY + 34);
+    ctx.fillText(fmt(sale.total), W - pad, ftY + 34);
 
     // Dashed Footer
     ctx.strokeStyle = '#94a3b8';
     ctx.setLineDash([5, 5]);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(pad, totLineY + 54);
-    ctx.lineTo(W - pad, totLineY + 54);
+    ctx.moveTo(pad, ftY + 54);
+    ctx.lineTo(W - pad, ftY + 54);
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1e293b';
     ctx.font = 'bold 14px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
-    ctx.fillText('Thank you! Visit again.', W / 2, totLineY + 78);
+    ctx.fillText('Thank you! Visit again.', W / 2, ftY + 78);
     ctx.fillStyle = '#475569';
     ctx.font = 'bold 13px "Segoe UI", Roboto, "Noto Sans Tamil", Arial, sans-serif';
-    ctx.fillText('நன்றி! மீண்டும் வருக!', W / 2, totLineY + 98);
+    ctx.fillText('நன்றி! மீண்டும் வருக!', W / 2, ftY + 98);
     ctx.fillStyle = '#64748b';
     ctx.font = '11.5px "Segoe UI", Roboto, Arial, sans-serif';
-    ctx.fillText('Priyadharshini Stores • ' + (state.whatsapp || '+91 9092791347'), W / 2, totLineY + 116);
+    ctx.fillText('Priyadharshini Stores • ' + (state.whatsapp || '+91 9092791347'), W / 2, ftY + 116);
 
     return c;
   }
